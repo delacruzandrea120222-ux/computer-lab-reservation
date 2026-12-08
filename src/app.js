@@ -24,19 +24,34 @@ const app = express();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const isProduction = process.env.NODE_ENV === "production";
+const sessionSecret = process.env.SESSION_SECRET;
+
+if (isProduction && !sessionSecret) {
+  throw new Error(
+    "SESSION_SECRET must be configured in production."
+  );
+}
+
+// Trust the HTTPS proxy used by production hosting
+if (isProduction) {
+  app.set("trust proxy", 1);
+}
+
 // Security and request parsing middleware
+app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Session configuration
 app.use(session({
-  secret: process.env.SESSION_SECRET || "development-secret-change-this",
+  secret: sessionSecret || "development-only-session-secret",
   resave: false,
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isProduction,
     sameSite: "lax",
     maxAge: 1000 * 60 * 60 * 2
   }

@@ -15,7 +15,7 @@ The system helps students reserve computer laboratory schedules, report computer
 
 **Live System URL:** TODO - Add deployed application URL
 
-**GitHub Repository:** TODO - Add GitHub repository URL
+**GitHub Repository:** https://github.com/delacruzandrea120222-ux/computer-lab-reservation
 
 ---
 
@@ -383,7 +383,7 @@ TODO - Add screenshots or test evidence of successful external API responses and
 ### Clone the Repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/delacruzandrea120222-ux/computer-lab-reservation.git
 cd computer-lab-reservation
 ```
 
