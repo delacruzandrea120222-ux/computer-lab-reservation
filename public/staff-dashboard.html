@@ -1,0 +1,848 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Dashboard | Computer Lab Reservation System</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    :root {
+      --navy: #142f50;
+      --blue: #2867a8;
+      --background: #f1f5fb;
+      --text: #263b53;
+      --muted: #718096;
+      --border: #e2e8f0;
+      --white: #ffffff;
+    }
+
+    body {
+      background: var(--background);
+      color: var(--text);
+    }
+
+    /* SIDEBAR */
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 260px;
+      height: 100vh;
+      background: var(--navy);
+      color: white;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px 28px;
+      border-bottom: 1px solid rgba(255,255,255,.14);
+    }
+
+    .brand-icon {
+      width: 43px;
+      height: 43px;
+      background: #2867a8;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 23px;
+    }
+
+    .brand h3 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .brand p {
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 3px;
+    }
+
+    .nav-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a9c1;
+      margin: 30px 12px 12px;
+      letter-spacing: 1px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      color: #dce8f5;
+      text-decoration: none;
+      padding: 13px 14px;
+      border-radius: 9px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      transition: .2s;
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      background: #2867a8;
+      color: white;
+    }
+
+    .nav-icon {
+      width: 20px;
+      text-align: center;
+      font-size: 17px;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      border-top: 1px solid rgba(255,255,255,.14);
+      padding-top: 20px;
+    }
+
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 10px 18px;
+    }
+
+    .profile-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #e0edff;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .profile-info {
+      min-width: 0;
+    }
+
+    .profile-info strong {
+      display: block;
+      font-size: 12px;
+      color: white;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .profile-info span {
+      display: block;
+      font-size: 11px;
+      color: #b9c9dc;
+      margin-top: 4px;
+    }
+
+    .logout-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      background: #34344f;
+      color: white;
+      padding: 12px;
+      font-size: 13px;
+      cursor: pointer;
+      text-align: left;
+      transition: .2s;
+    }
+
+    .logout-btn:hover {
+      background: #454568;
+    }
+
+    /* MAIN CONTENT */
+
+    .main {
+      margin-left: 260px;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      height: 76px;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 34px;
+    }
+
+    .topbar h2 {
+      font-size: 19px;
+      color: var(--navy);
+    }
+
+    .topbar-right {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .content {
+      padding: 30px 34px;
+    }
+
+    /* WELCOME BANNER */
+
+    .welcome-banner {
+      background: linear-gradient(110deg, #163b63, #2b6eae);
+      color: white;
+      border-radius: 15px;
+      padding: 32px;
+      margin-bottom: 30px;
+      box-shadow: 0 8px 20px rgba(27, 68, 111, .12);
+    }
+
+    .welcome-banner h1 {
+      font-size: 27px;
+      margin-bottom: 10px;
+    }
+
+    .welcome-banner p {
+      font-size: 13px;
+      color: #e1ecf8;
+      line-height: 1.7;
+      max-width: 750px;
+    }
+
+    .account-badge {
+      display: inline-block;
+      background: rgba(255,255,255,.17);
+      color: white;
+      padding: 7px 13px;
+      border-radius: 20px;
+      font-size: 11px;
+      margin-top: 17px;
+    }
+
+    /* SECTION HEADINGS */
+
+    .section-heading {
+      margin-bottom: 17px;
+    }
+
+    .section-heading h3 {
+      color: var(--navy);
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+
+    .section-heading p {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* STATISTICS */
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .stat-card {
+      background: white;
+      border: 1px solid #e7edf5;
+      border-radius: 13px;
+      padding: 21px;
+      min-height: 166px;
+      box-shadow: 0 3px 9px rgba(22, 45, 74, .035);
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .stat-card:hover,
+    .lab-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 18px rgba(22, 45, 74, .08);
+    }
+
+    .stat-icon {
+      width: 43px;
+      height: 43px;
+      background: #eaf2fc;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      margin-bottom: 17px;
+    }
+
+    .stat-card p {
+      color: #617187;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .stat-card h2 {
+      font-size: 27px;
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    .stat-description {
+      font-size: 11px;
+      color: #8997a8;
+      margin-top: 7px;
+    }
+
+    /* LABORATORY MONITORING */
+
+    .laboratory-section {
+      margin-top: 35px;
+    }
+
+    .laboratory-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .lab-card {
+      background: white;
+      border: 1px solid #e7edf5;
+      border-radius: 13px;
+      padding: 22px;
+      box-shadow: 0 3px 9px rgba(22, 45, 74, .035);
+      transition: .2s;
+    }
+
+    .lab-card-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 17px;
+    }
+
+    .lab-icon {
+      width: 43px;
+      height: 43px;
+      border-radius: 10px;
+      background: #eaf2fc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+    }
+
+    .lab-card h3 {
+      color: var(--navy);
+      font-size: 15px;
+    }
+
+    .lab-card .room {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 4px;
+    }
+
+    .lab-details {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .detail {
+      background: #f4f7fb;
+      padding: 12px;
+      border-radius: 8px;
+    }
+
+    .detail span {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .detail strong {
+      color: var(--navy);
+      font-size: 18px;
+    }
+
+    .view-btn {
+      display: block;
+      width: 100%;
+      background: #2867a8;
+      color: white;
+      text-decoration: none;
+      text-align: center;
+      padding: 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: .2s;
+    }
+
+    .view-btn:hover {
+      background: #1d4f85;
+    }
+
+    .loading,
+    .error {
+      grid-column: 1 / -1;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .error {
+      color: #b91c1c;
+      background: #fef2f2;
+    }
+
+    /* RESPONSIVE */
+
+    @media (max-width: 1200px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .laboratory-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 750px) {
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+      }
+
+      .sidebar-bottom {
+        margin-top: 20px;
+      }
+
+      .main {
+        margin-left: 0;
+      }
+
+      .topbar {
+        padding: 0 18px;
+      }
+
+      .content {
+        padding: 20px 17px;
+      }
+
+      .welcome-banner {
+        padding: 24px;
+      }
+
+      .welcome-banner h1 {
+        font-size: 22px;
+      }
+
+      .stats-grid,
+      .laboratory-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="brand">
+      <div class="brand-icon">💻</div>
+
+      <div>
+        <h3>Computer Lab</h3>
+        <p>Reservation System</p>
+      </div>
+    </div>
+
+    <div class="nav-title">MAIN MENU</div>
+
+    <a href="staff-dashboard.html" class="nav-link active">
+      <span class="nav-icon">▦</span>
+      Dashboard
+    </a>
+
+    <div class="nav-title">LABORATORIES</div>
+
+    <a href="staff-lab-1.html" class="nav-link">
+      <span class="nav-icon">🏫</span>
+      Laboratory 1
+    </a>
+
+    <a href="staff-lab-2.html" class="nav-link">
+      <span class="nav-icon">🏫</span>
+      Laboratory 2
+    </a>
+
+    <a href="staff-lab-3.html" class="nav-link">
+      <span class="nav-icon">🏫</span>
+      Laboratory 3
+    </a>
+
+    <div class="sidebar-bottom">
+
+      <div class="profile">
+        <div class="profile-avatar" id="staffAvatar">S</div>
+
+        <div class="profile-info">
+          <strong id="sidebarStaffName">Laboratory Staff</strong>
+          <span>Laboratory Staff</span>
+        </div>
+      </div>
+
+      <button class="logout-btn" id="logoutBtn">
+        ↪ Logout
+      </button>
+
+    </div>
+
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <header class="topbar">
+      <h2>Staff Dashboard</h2>
+      <div class="topbar-right">Laboratory Staff Panel</div>
+    </header>
+
+    <section class="content">
+
+      <!-- WELCOME BANNER -->
+      <div class="welcome-banner">
+        <h1 id="welcomeTitle">Welcome, Laboratory Staff!</h1>
+
+        <p>
+          Monitor computer laboratory reservations, oversee reported
+          technical issues, and keep track of activities across all
+          computer laboratories.
+        </p>
+
+        <span class="account-badge">Laboratory Staff Account</span>
+      </div>
+
+      <!-- STATISTICS -->
+      <div class="section-heading">
+        <h3>Dashboard Overview</h3>
+        <p>Summary of your computer laboratory system</p>
+      </div>
+
+      <div class="stats-grid">
+
+        <div class="stat-card">
+          <div class="stat-icon">🏫</div>
+          <p>Total Laboratories</p>
+          <h2 id="totalLaboratories">0</h2>
+          <div class="stat-description">Registered laboratories</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">📅</div>
+          <p>Total Reservations</p>
+          <h2 id="totalReservations">0</h2>
+          <div class="stat-description">All reservation requests</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">⏳</div>
+          <p>Pending Reservations</p>
+          <h2 id="pendingReservations">0</h2>
+          <div class="stat-description">Waiting for review</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <p>Approved Reservations</p>
+          <h2 id="approvedReservations">0</h2>
+          <div class="stat-description">Approved requests</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🛠️</div>
+          <p>Total Issue Reports</p>
+          <h2 id="totalIssues">0</h2>
+          <div class="stat-description">All reported laboratory issues</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">📋</div>
+          <p>Reported Issues</p>
+          <h2 id="reportedIssues">0</h2>
+          <div class="stat-description">Newly reported problems</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🔧</div>
+          <p>Issues In Progress</p>
+          <h2 id="inProgressIssues">0</h2>
+          <div class="stat-description">Currently being addressed</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🎯</div>
+          <p>Resolved Issues</p>
+          <h2 id="resolvedIssues">0</h2>
+          <div class="stat-description">Successfully resolved reports</div>
+        </div>
+
+      </div>
+
+      <!-- LABORATORY MONITORING -->
+      <div class="laboratory-section">
+
+        <div class="section-heading">
+          <h3>Laboratory Monitoring</h3>
+          <p>View reservation and issue activity for each laboratory</p>
+        </div>
+
+        <div class="laboratory-grid" id="laboratoryContainer">
+          <div class="loading">
+            Loading laboratory information...
+          </div>
+        </div>
+
+      </div>
+
+      <div id="errorMessage"></div>
+
+    </section>
+
+  </main>
+
+  <script>
+
+    // CHECK STAFF SESSION
+    async function checkStaffAccess() {
+      try {
+        const response = await fetch("/api/auth/me");
+        const data = await response.json();
+
+        if (!response.ok || !data.user) {
+          window.location.replace("/login.html");
+          return false;
+        }
+
+        if (data.user.role !== "staff") {
+          if (data.user.role === "admin") {
+            window.location.replace("/admin-dashboard.html");
+          } else {
+            window.location.replace("/dashboard.html");
+          }
+
+          return false;
+        }
+
+        const staffName = data.user.name || "Laboratory Staff";
+
+        document.getElementById("welcomeTitle").textContent =
+          "Welcome, " + staffName + "!";
+
+        document.getElementById("sidebarStaffName").textContent =
+          staffName;
+
+        document.getElementById("staffAvatar").textContent =
+          staffName.charAt(0).toUpperCase();
+
+        return true;
+
+      } catch (error) {
+        console.error("Session check error:", error);
+        window.location.replace("/login.html");
+        return false;
+      }
+    }
+
+    // LOAD STAFF STATISTICS
+    async function loadStaffStatistics() {
+      try {
+        const response = await fetch("/api/staff/statistics");
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Failed to load dashboard.");
+        }
+
+        const stats = data.statistics;
+
+        document.getElementById("totalLaboratories").textContent =
+          stats.totalLaboratories;
+
+        document.getElementById("totalReservations").textContent =
+          stats.totalReservations;
+
+        document.getElementById("pendingReservations").textContent =
+          stats.pendingReservations;
+
+        document.getElementById("approvedReservations").textContent =
+          stats.approvedReservations;
+
+        document.getElementById("totalIssues").textContent =
+          stats.totalIssues;
+
+        document.getElementById("reportedIssues").textContent =
+          stats.reportedIssues;
+
+        document.getElementById("inProgressIssues").textContent =
+          stats.inProgressIssues;
+
+        document.getElementById("resolvedIssues").textContent =
+          stats.resolvedIssues;
+
+        renderLaboratories(data.laboratoryOverview);
+
+      } catch (error) {
+        console.error("Staff dashboard error:", error);
+
+        const errorBox = document.createElement("div");
+        errorBox.className = "error";
+        errorBox.textContent = error.message;
+
+        document.getElementById("errorMessage").replaceChildren(errorBox);
+        document.getElementById("laboratoryContainer").innerHTML = "";
+      }
+    }
+
+    // DISPLAY LABORATORY CARDS
+    function renderLaboratories(laboratories) {
+      const container =
+        document.getElementById("laboratoryContainer");
+
+      container.innerHTML = "";
+
+      if (!laboratories || laboratories.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "loading";
+        empty.textContent = "No laboratories found.";
+        container.appendChild(empty);
+        return;
+      }
+
+      const labPages = [
+        "staff-lab-1.html",
+        "staff-lab-2.html",
+        "staff-lab-3.html"
+      ];
+
+      laboratories.forEach((lab, index) => {
+
+        const card = document.createElement("div");
+        card.className = "lab-card";
+
+        const top = document.createElement("div");
+        top.className = "lab-card-top";
+
+        const icon = document.createElement("div");
+        icon.className = "lab-icon";
+        icon.textContent = "🏫";
+
+        const heading = document.createElement("div");
+
+        const title = document.createElement("h3");
+        title.textContent = lab.lab_name;
+
+        const subtitle = document.createElement("div");
+        subtitle.className = "room";
+        subtitle.textContent =
+          "Room " + lab.room_number +
+          " · Capacity: " + lab.capacity;
+
+        heading.append(title, subtitle);
+        top.append(icon, heading);
+
+        const details = document.createElement("div");
+        details.className = "lab-details";
+
+        const values = [
+          ["Reservations", lab.total_reservations],
+          ["Pending", lab.pending_reservations],
+          ["Total Issues", lab.total_issues],
+          ["Unresolved", lab.reported_issues + lab.in_progress_issues]
+        ];
+
+        values.forEach(([label, value]) => {
+          const detail = document.createElement("div");
+          detail.className = "detail";
+
+          const span = document.createElement("span");
+          span.textContent = label;
+
+          const strong = document.createElement("strong");
+          strong.textContent = value;
+
+          detail.append(span, strong);
+          details.appendChild(detail);
+        });
+
+        const link = document.createElement("a");
+        link.className = "view-btn";
+        link.href = labPages[index] || "staff-dashboard.html";
+        link.textContent = "Monitor Laboratory →";
+
+        card.append(top, details, link);
+        container.appendChild(card);
+      });
+    }
+
+    // LOGOUT
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      try {
+        const response = await fetch("/api/auth/logout", {
+          method: "POST"
+        });
+
+        if (!response.ok) {
+          throw new Error("Unable to logout.");
+        }
+
+        window.location.replace("/login.html");
+
+      } catch (error) {
+        console.error("Logout error:", error);
+        alert("Unable to logout. Please try again.");
+      }
+    });
+
+    // INITIALIZE DASHBOARD
+    async function initializeDashboard() {
+      const hasAccess = await checkStaffAccess();
+
+      if (hasAccess) {
+        await loadStaffStatistics();
+      }
+    }
+
+    initializeDashboard();
+
+  </script>
+
+</body>
+</html>

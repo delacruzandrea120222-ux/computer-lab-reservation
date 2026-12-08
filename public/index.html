@@ -1,0 +1,213 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Computer Lab Reservation System</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #f4f7fb;
+      color: #1e293b;
+    }
+
+    header {
+      background: #123b68;
+      color: white;
+      padding: 20px 8%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    header h2 {
+      font-size: 22px;
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      margin-left: 20px;
+      font-weight: bold;
+    }
+
+    .hero {
+      min-height: 520px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 60px 20px;
+      background: linear-gradient(135deg, #123b68, #2563a6);
+      color: white;
+    }
+
+    .hero-content {
+      max-width: 750px;
+    }
+
+    .hero h1 {
+      font-size: 42px;
+      margin-bottom: 20px;
+    }
+
+    .hero p {
+      font-size: 18px;
+      line-height: 1.7;
+      margin-bottom: 30px;
+    }
+
+    .buttons a {
+      display: inline-block;
+      padding: 13px 25px;
+      margin: 8px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .btn-primary {
+      background: white;
+      color: #123b68;
+    }
+
+    .btn-secondary {
+      border: 2px solid white;
+      color: white;
+    }
+
+    .features {
+      padding: 60px 8%;
+      text-align: center;
+    }
+
+    .features h2 {
+      font-size: 30px;
+      margin-bottom: 35px;
+      color: #123b68;
+    }
+
+    .feature-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 25px;
+    }
+
+    .feature-card {
+      background: white;
+      padding: 30px 20px;
+      border-radius: 10px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+    }
+
+    .feature-card h3 {
+      color: #123b68;
+      margin-bottom: 12px;
+    }
+
+    .feature-card p {
+      line-height: 1.6;
+      color: #64748b;
+    }
+
+    footer {
+      background: #123b68;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        justify-content: center;
+        text-align: center;
+      }
+
+      nav a {
+        margin: 0 8px;
+      }
+
+      .hero h1 {
+        font-size: 30px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h2>Computer Lab System</h2>
+
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="login.html">Login</a>
+      <a href="register.html">Register</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Computer Lab Reservation and Issue Reporting System</h1>
+
+      <p>
+        A convenient and organized platform for reserving computer
+        laboratories and reporting technical issues. Manage your
+        laboratory activities efficiently and easily.
+      </p>
+
+      <div class="buttons">
+        <a href="login.html" class="btn-primary">Get Started</a>
+        <a href="register.html" class="btn-secondary">Create Account</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="features">
+    <h2>System Features</h2>
+
+    <div class="feature-container">
+
+      <div class="feature-card">
+        <h3>Lab Reservation</h3>
+        <p>
+          Request a computer laboratory reservation based on
+          your preferred date and schedule.
+        </p>
+      </div>
+
+      <div class="feature-card">
+        <h3>Issue Reporting</h3>
+        <p>
+          Report computer equipment problems and other
+          laboratory-related concerns.
+        </p>
+      </div>
+
+      <div class="feature-card">
+        <h3>Reservation Tracking</h3>
+        <p>
+          Monitor your reservation requests and check
+          their approval status.
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2026 Computer Lab Reservation System. All Rights Reserved.</p>
+  </footer>
+
+</body>
+</html>

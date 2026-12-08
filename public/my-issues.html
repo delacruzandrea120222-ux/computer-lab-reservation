@@ -1,0 +1,456 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Issue Reports - Computer Lab System</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #f1f5f9;
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #123b68;
+      color: white;
+      padding: 20px 7%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    header h2 {
+      font-size: 21px;
+    }
+
+    .back-link {
+      color: white;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    main {
+      max-width: 950px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      color: #123b68;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #64748b;
+      margin-bottom: 25px;
+      line-height: 1.5;
+    }
+
+    .top-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    button {
+      background: #123b68;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #2563a6;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .issue-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .issue-card h3 {
+      color: #123b68;
+      margin-bottom: 15px;
+      overflow-wrap: anywhere;
+    }
+
+    .detail {
+      margin: 10px 0;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: capitalize;
+    }
+
+    .status.reported {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .status.in_progress {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .status.resolved {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .priority.low {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .priority.medium {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .priority.high {
+      background: #ffedd5;
+      color: #c2410c;
+    }
+
+    .priority.critical {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .remarks-box {
+      margin-top: 17px;
+      padding: 15px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      border-left: 4px solid #2563a6;
+    }
+
+    .remarks-box h4 {
+      color: #123b68;
+      margin-bottom: 8px;
+    }
+
+    .remarks-box p {
+      color: #475569;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 35px 15px;
+      color: #64748b;
+    }
+
+    #message {
+      margin-bottom: 15px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 500px) {
+      header {
+        padding: 16px 20px;
+      }
+
+      .container {
+        padding: 22px 17px;
+      }
+
+      .top-actions {
+        align-items: stretch;
+      }
+
+      .top-actions button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h2>Computer Lab Reservation</h2>
+
+    <a href="dashboard.html" class="back-link">
+      ← Dashboard
+    </a>
+  </header>
+
+  <main>
+    <section class="container">
+
+      <h1>My Issue Reports</h1>
+
+      <p class="subtitle">
+        View and monitor the status of your reported laboratory problems.
+      </p>
+
+      <div class="top-actions">
+        <p id="totalCount">Loading issue reports...</p>
+
+        <button type="button" id="refreshButton">
+          Refresh List
+        </button>
+      </div>
+
+      <p id="message" role="status" aria-live="polite"></p>
+
+      <div id="issuesList"></div>
+
+    </section>
+  </main>
+
+  <script>
+    const issuesList = document.getElementById("issuesList");
+    const message = document.getElementById("message");
+    const totalCount = document.getElementById("totalCount");
+    const refreshButton = document.getElementById("refreshButton");
+
+    function addDetail(card, label, value) {
+      const paragraph = document.createElement("p");
+      paragraph.className = "detail";
+
+      const strong = document.createElement("strong");
+      strong.textContent = label + ": ";
+
+      paragraph.appendChild(strong);
+      paragraph.appendChild(
+        document.createTextNode(
+          value === null || value === undefined || value === ""
+            ? "Not specified"
+            : String(value)
+        )
+      );
+
+      card.appendChild(paragraph);
+    }
+
+    function addBadge(card, label, value, type) {
+      const paragraph = document.createElement("p");
+      paragraph.className = "detail";
+
+      const strong = document.createElement("strong");
+      strong.textContent = label + ": ";
+
+      const badge = document.createElement("span");
+
+      const normalized = String(value || "medium")
+        .toLowerCase()
+        .replace(/\s+/g, "_");
+
+      badge.className = "badge " + type + " " + normalized;
+      badge.textContent = normalized.replace(/_/g, " ");
+
+      paragraph.appendChild(strong);
+      paragraph.appendChild(badge);
+
+      card.appendChild(paragraph);
+    }
+
+    function formatDate(value) {
+      if (!value) return "Not available";
+
+      const date = new Date(value);
+
+      if (Number.isNaN(date.getTime())) {
+        return String(value);
+      }
+
+      return date.toLocaleString("en-PH", {
+        dateStyle: "medium",
+        timeStyle: "short"
+      });
+    }
+
+    async function loadMyIssues() {
+      refreshButton.disabled = true;
+      refreshButton.textContent = "Loading...";
+      message.textContent = "";
+      totalCount.textContent = "Loading issue reports...";
+
+      try {
+        const response = await fetch("/api/issues/my", {
+          credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (response.status === 401) {
+          window.location.replace("/login.html");
+          return;
+        }
+
+        if (!response.ok || !data.success) {
+          throw new Error(
+            data.message || "Unable to load issue reports."
+          );
+        }
+
+        issuesList.replaceChildren();
+
+        const issues = Array.isArray(data.issues)
+          ? data.issues
+          : [];
+
+        totalCount.textContent =
+          "You have " + issues.length + " issue report(s).";
+
+        if (issues.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent =
+            "You have not submitted any issue reports yet.";
+
+          issuesList.appendChild(empty);
+          return;
+        }
+
+        issues.forEach(function(issue) {
+          const card = document.createElement("div");
+          card.className = "issue-card";
+
+          const title = document.createElement("h3");
+          title.textContent = issue.issue_title || "Untitled Issue";
+
+          card.appendChild(title);
+
+          addDetail(card, "Report ID", issue.id);
+
+          addDetail(
+            card,
+            "Laboratory",
+            (issue.lab_name || "Not specified") +
+            (issue.room_number ? " (" + issue.room_number + ")" : "")
+          );
+
+          const computerName = issue.unit_name
+            ? issue.unit_name +
+              (issue.unit_code ? " (" + issue.unit_code + ")" : "")
+            : "No computer unit selected";
+
+          addDetail(card, "Computer Unit", computerName);
+
+          addBadge(
+            card,
+            "Priority Level",
+            issue.priority_level || "medium",
+            "priority"
+          );
+
+          addDetail(card, "Description", issue.description);
+
+          addDetail(
+            card,
+            "Reported At",
+            formatDate(issue.reported_at)
+          );
+
+          addBadge(
+            card,
+            "Status",
+            issue.status || "reported",
+            "status"
+          );
+
+          const remarksBox = document.createElement("div");
+          remarksBox.className = "remarks-box";
+
+          const remarksTitle = document.createElement("h4");
+          remarksTitle.textContent = "Admin Remarks / Action Taken";
+
+          const remarksText = document.createElement("p");
+          remarksText.textContent =
+            issue.admin_remarks ||
+            "No remarks or action updates from the administrator yet.";
+
+          remarksBox.appendChild(remarksTitle);
+          remarksBox.appendChild(remarksText);
+
+          card.appendChild(remarksBox);
+          issuesList.appendChild(card);
+        });
+
+      } catch (error) {
+        console.error("Load issues error:", error);
+
+        totalCount.textContent = "";
+        message.textContent = error.message;
+        message.style.color = "red";
+
+      } finally {
+        refreshButton.disabled = false;
+        refreshButton.textContent = "Refresh List";
+      }
+    }
+
+    refreshButton.addEventListener("click", loadMyIssues);
+
+    async function checkLogin() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+          window.location.replace("/login.html");
+          return;
+        }
+
+        loadMyIssues();
+
+      } catch (error) {
+        message.textContent = "Unable to verify your login.";
+        message.style.color = "red";
+      }
+    }
+
+    checkLogin();
+  </script>
+
+</body>
+</html>

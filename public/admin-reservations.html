@@ -1,0 +1,906 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Reservations - Admin</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    body {
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    header {
+      background: #123b68;
+      color: white;
+      padding: 18px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .brand h2 { font-size: 21px; }
+    .brand p {
+      color: #dbeafe;
+      font-size: 12px;
+      margin-top: 3px;
+    }
+
+    .dashboard-link {
+      color: white;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .dashboard-link:hover { color: #bfdbfe; }
+
+    main {
+      max-width: 1250px;
+      margin: 35px auto;
+      padding: 0 22px;
+    }
+
+    h1 {
+      color: #123b68;
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+
+    .subtitle {
+      color: #64748b;
+      margin-bottom: 25px;
+      line-height: 1.6;
+    }
+
+    .section-title {
+      color: #123b68;
+      font-size: 21px;
+      margin-bottom: 15px;
+    }
+
+    .calendar-container,
+    .toolbar,
+    .table-container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    }
+
+    .calendar-container {
+      padding: 20px;
+      margin-bottom: 30px;
+    }
+
+    .calendar-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    #monthLabel {
+      color: #123b68;
+      font-size: 21px;
+    }
+
+    button {
+      border: none;
+      padding: 10px 15px;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .calendar-nav {
+      display: flex;
+      gap: 8px;
+    }
+
+    .calendar-nav button,
+    .refresh-btn {
+      background: #123b68;
+    }
+
+    .calendar-nav button:hover,
+    .refresh-btn:hover {
+      background: #2563a6;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .day-heading {
+      text-align: center;
+      padding: 10px 2px;
+      background: #eaf1f8;
+      color: #123b68;
+      font-weight: bold;
+      font-size: 13px;
+      border-radius: 5px;
+    }
+
+    .calendar-day {
+      min-height: 100px;
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 8px;
+      background: #fff;
+      color: #1e293b;
+      text-align: left;
+      position: relative;
+      transition: 0.2s;
+    }
+
+    .calendar-day:hover {
+      border-color: #2563a6;
+      background: #f0f7ff;
+    }
+
+    .calendar-day.selected {
+      border: 2px solid #123b68;
+      background: #eff6ff;
+    }
+
+    .calendar-day.today .day-number {
+      background: #123b68;
+      color: white;
+      border-radius: 50%;
+      width: 25px;
+      height: 25px;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .calendar-day.other-month {
+      background: #f8fafc;
+      color: #94a3b8;
+    }
+
+    .day-number {
+      font-size: 13px;
+      font-weight: bold;
+      display: inline-flex;
+      margin-bottom: 8px;
+    }
+
+    .event-count {
+      display: block;
+      font-size: 11px;
+      background: #dbeafe;
+      color: #1e40af;
+      border-radius: 4px;
+      padding: 4px;
+      margin-top: 3px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .calendar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 18px;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .pending-dot { background: #e6a700; }
+    .approved-dot { background: #198754; }
+    .rejected-dot { background: #dc3545; }
+
+    .selected-date-panel {
+      margin-top: 20px;
+      padding: 17px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+
+    .selected-date-panel h3 {
+      color: #123b68;
+      margin-bottom: 12px;
+    }
+
+    .selected-reservation {
+      background: white;
+      padding: 12px;
+      border-radius: 7px;
+      margin-top: 9px;
+      border-left: 4px solid #2563a6;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .selected-reservation strong { color: #123b68; }
+
+    .no-events {
+      color: #64748b;
+      font-size: 13px;
+      padding: 8px 0;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      padding: 20px;
+    }
+
+    #totalReservations { color: #123b68; }
+
+    .approve-btn {
+      background: #198754;
+      margin: 3px;
+    }
+
+    .reject-btn {
+      background: #dc3545;
+      margin: 3px;
+    }
+
+    .approve-btn:hover { background: #146c43; }
+    .reject-btn:hover { background: #b02a37; }
+
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 950px;
+    }
+
+    th, td {
+      padding: 15px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 13px;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+
+    th {
+      background: #eaf1f8;
+      color: #123b68;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: capitalize;
+    }
+
+    .pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .approved {
+      background: #d1e7dd;
+      color: #0f5132;
+    }
+
+    .rejected {
+      background: #f8d7da;
+      color: #842029;
+    }
+
+    .cancelled {
+      background: #e2e3e5;
+      color: #41464b;
+    }
+
+    #message {
+      margin: 15px 0;
+      line-height: 1.5;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 30px;
+      color: #64748b;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      header { padding: 16px 5%; }
+      .brand h2 { font-size: 18px; }
+      main { margin-top: 25px; }
+      h1 { font-size: 23px; }
+
+      .calendar-container { padding: 10px; }
+      .calendar-grid { gap: 3px; }
+
+      .calendar-day {
+        min-height: 68px;
+        padding: 4px;
+      }
+
+      .day-heading { font-size: 10px; }
+      .event-count { font-size: 9px; padding: 3px 1px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">
+    <h2>Computer Lab</h2>
+    <p>Reservation System</p>
+  </div>
+
+  <a href="admin-dashboard.html" class="dashboard-link">
+    ← Dashboard
+  </a>
+</header>
+
+<main>
+
+  <h1>Manage Student Reservations</h1>
+
+  <p class="subtitle">
+    View reservation schedules, approve, and reject student laboratory requests.
+  </p>
+
+  <h2 class="section-title">Reservation Calendar</h2>
+
+  <section class="calendar-container">
+
+    <div class="calendar-toolbar">
+      <h2 id="monthLabel">Loading...</h2>
+
+      <div class="calendar-nav">
+        <button type="button" id="prevMonth">← Previous</button>
+        <button type="button" id="todayButton">Today</button>
+        <button type="button" id="nextMonth">Next →</button>
+      </div>
+    </div>
+
+    <div class="calendar-grid" id="calendarGrid">
+      <div class="empty">Loading calendar...</div>
+    </div>
+
+    <div class="calendar-legend">
+      <div class="legend-item">
+        <span class="legend-dot pending-dot"></span>
+        Pending
+      </div>
+
+      <div class="legend-item">
+        <span class="legend-dot approved-dot"></span>
+        Approved
+      </div>
+
+      <div class="legend-item">
+        <span class="legend-dot rejected-dot"></span>
+        Rejected
+      </div>
+    </div>
+
+    <div class="selected-date-panel">
+      <h3 id="selectedDateLabel">Select a date</h3>
+      <div id="selectedDateReservations">
+        <p class="no-events">Choose a date to view its reservations.</p>
+      </div>
+    </div>
+
+  </section>
+
+  <h2 class="section-title">All Reservations</h2>
+
+  <div class="toolbar">
+    <strong id="totalReservations">Total Reservations: 0</strong>
+
+    <button class="refresh-btn" id="refreshButton">
+      ↻ Refresh List
+    </button>
+  </div>
+
+  <p id="message" role="status"></p>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Student</th>
+          <th>Laboratory</th>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Purpose</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+
+      <tbody id="reservationTable">
+        <tr>
+          <td colspan="8" class="empty">Loading reservations...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+
+<footer>
+  <p>&copy; 2026 Computer Lab Reservation System</p>
+</footer>
+
+<script>
+  const table = document.getElementById("reservationTable");
+  const message = document.getElementById("message");
+  const totalReservations = document.getElementById("totalReservations");
+  const calendarGrid = document.getElementById("calendarGrid");
+  const monthLabel = document.getElementById("monthLabel");
+  const selectedDateLabel = document.getElementById("selectedDateLabel");
+  const selectedDateReservations = document.getElementById("selectedDateReservations");
+
+  let reservations = [];
+  let currentMonth = new Date();
+  let selectedDate = getLocalDateString(new Date());
+
+  function getLocalDateString(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  }
+
+  function formatDate(dateString) {
+    const [year, month, day] = dateString.split("-").map(Number);
+
+    return new Date(year, month - 1, day).toLocaleDateString(
+      "en-US",
+      {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      }
+    );
+  }
+
+  function getStatusColor(status) {
+    if (status === "pending") return "#e6a700";
+    if (status === "approved") return "#198754";
+    if (status === "rejected") return "#dc3545";
+    return "#64748b";
+  }
+
+  function renderCalendar() {
+    calendarGrid.replaceChildren();
+
+    const year = currentMonth.getFullYear();
+    const month = currentMonth.getMonth();
+
+    monthLabel.textContent = currentMonth.toLocaleDateString(
+      "en-US",
+      { month: "long", year: "numeric" }
+    );
+
+    const headings = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    headings.forEach(day => {
+      const heading = document.createElement("div");
+      heading.className = "day-heading";
+      heading.textContent = day;
+      calendarGrid.appendChild(heading);
+    });
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const previousMonthDays = new Date(year, month, 0).getDate();
+
+    const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+    const todayString = getLocalDateString(new Date());
+
+    for (let i = 0; i < totalCells; i++) {
+      let dayNumber;
+      let date;
+      let isCurrentMonth = true;
+
+      if (i < firstDay) {
+        dayNumber = previousMonthDays - firstDay + i + 1;
+        date = new Date(year, month - 1, dayNumber);
+        isCurrentMonth = false;
+      } else if (i >= firstDay + daysInMonth) {
+        dayNumber = i - firstDay - daysInMonth + 1;
+        date = new Date(year, month + 1, dayNumber);
+        isCurrentMonth = false;
+      } else {
+        dayNumber = i - firstDay + 1;
+        date = new Date(year, month, dayNumber);
+      }
+
+      const dateString = getLocalDateString(date);
+
+      const dayReservations = reservations.filter(
+        reservation =>
+          reservation.reservation_date === dateString
+      );
+
+      const dayButton = document.createElement("button");
+      dayButton.type = "button";
+      dayButton.className = "calendar-day";
+
+      if (!isCurrentMonth) dayButton.classList.add("other-month");
+      if (dateString === todayString) dayButton.classList.add("today");
+      if (dateString === selectedDate) dayButton.classList.add("selected");
+
+      const dayNumberElement = document.createElement("span");
+      dayNumberElement.className = "day-number";
+      dayNumberElement.textContent = dayNumber;
+      dayButton.appendChild(dayNumberElement);
+
+      if (dayReservations.length > 0) {
+        const count = document.createElement("span");
+        count.className = "event-count";
+        count.textContent = dayReservations.length +
+          (dayReservations.length === 1 ? " reservation" : " reservations");
+        dayButton.appendChild(count);
+
+        const statuses = [...new Set(
+          dayReservations.map(item => item.status)
+        )];
+
+        statuses.forEach(status => {
+          const dot = document.createElement("span");
+          dot.style.display = "inline-block";
+          dot.style.width = "7px";
+          dot.style.height = "7px";
+          dot.style.borderRadius = "50%";
+          dot.style.background = getStatusColor(status);
+          dot.style.margin = "3px 2px 0";
+          dayButton.appendChild(dot);
+        });
+      }
+
+      dayButton.addEventListener("click", () => {
+        selectedDate = dateString;
+        currentMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+        renderCalendar();
+        renderSelectedDate();
+      });
+
+      calendarGrid.appendChild(dayButton);
+    }
+  }
+
+  function renderSelectedDate() {
+    selectedDateLabel.textContent = formatDate(selectedDate);
+
+    selectedDateReservations.replaceChildren();
+
+    const dayReservations = reservations.filter(
+      reservation => reservation.reservation_date === selectedDate
+    );
+
+    if (dayReservations.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "no-events";
+      empty.textContent = "No reservations scheduled for this date.";
+      selectedDateReservations.appendChild(empty);
+      return;
+    }
+
+    dayReservations.sort((a, b) =>
+      a.start_time.localeCompare(b.start_time)
+    );
+
+    dayReservations.forEach(reservation => {
+      const card = document.createElement("div");
+      card.className = "selected-reservation";
+
+      const student = document.createElement("strong");
+      student.textContent = reservation.student_name || "Unknown student";
+
+      const details = document.createElement("p");
+      details.textContent =
+        `${reservation.lab_name} (${reservation.room_number})`;
+
+      const time = document.createElement("p");
+      time.textContent =
+        `${reservation.start_time} - ${reservation.end_time}`;
+
+      const status = document.createElement("span");
+      status.className = "status " + reservation.status;
+      status.textContent = reservation.status;
+
+      card.appendChild(student);
+      card.appendChild(details);
+      card.appendChild(time);
+      card.appendChild(status);
+
+      selectedDateReservations.appendChild(card);
+    });
+  }
+
+  function renderReservationsTable() {
+    table.replaceChildren();
+
+    if (reservations.length === 0) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+
+      cell.colSpan = 8;
+      cell.className = "empty";
+      cell.textContent = "No student reservations found.";
+
+      row.appendChild(cell);
+      table.appendChild(row);
+      return;
+    }
+
+    reservations.forEach(reservation => {
+      const row = document.createElement("tr");
+
+      function addCell(value) {
+        const cell = document.createElement("td");
+        cell.textContent = value ?? "";
+        row.appendChild(cell);
+        return cell;
+      }
+
+      addCell("#" + reservation.id);
+
+      addCell(
+        (reservation.student_name || "Unknown") +
+        " (" + (reservation.student_email || "No email") + ")"
+      );
+
+      addCell(
+        reservation.lab_name + " (" + reservation.room_number + ")"
+      );
+
+      addCell(reservation.reservation_date);
+
+      addCell(
+        reservation.start_time + " - " + reservation.end_time
+      );
+
+      addCell(reservation.purpose);
+
+      const statusCell = document.createElement("td");
+      const statusBadge = document.createElement("span");
+
+      statusBadge.className = "status " + reservation.status;
+      statusBadge.textContent = reservation.status;
+
+      statusCell.appendChild(statusBadge);
+      row.appendChild(statusCell);
+
+      const actionCell = document.createElement("td");
+
+      if (reservation.status === "pending") {
+        const approveButton = document.createElement("button");
+        approveButton.className = "approve-btn";
+        approveButton.textContent = "Approve";
+
+        approveButton.addEventListener("click", () => {
+          updateStatus(reservation.id, "approved");
+        });
+
+        const rejectButton = document.createElement("button");
+        rejectButton.className = "reject-btn";
+        rejectButton.textContent = "Reject";
+
+        rejectButton.addEventListener("click", () => {
+          updateStatus(reservation.id, "rejected");
+        });
+
+        actionCell.appendChild(approveButton);
+        actionCell.appendChild(rejectButton);
+      } else {
+        actionCell.textContent = "No action available";
+      }
+
+      row.appendChild(actionCell);
+      table.appendChild(row);
+    });
+  }
+
+  async function checkAdmin() {
+    try {
+      const response = await fetch("/api/auth/me", {
+        credentials: "same-origin"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.user) {
+        window.location.replace("login.html");
+        return false;
+      }
+
+      if (data.user.role !== "admin") {
+        window.location.replace("dashboard.html");
+        return false;
+      }
+
+      return true;
+
+    } catch (error) {
+      message.textContent = "Unable to verify administrator account.";
+      message.style.color = "red";
+      return false;
+    }
+  }
+
+  async function loadReservations() {
+    message.textContent = "Loading reservations...";
+    message.style.color = "#2563a6";
+
+    try {
+      const response = await fetch("/api/reservations/all", {
+        credentials: "same-origin"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to load reservations.");
+      }
+
+      reservations = data.reservations || [];
+
+      totalReservations.textContent =
+        "Total Reservations: " + reservations.length;
+
+      renderCalendar();
+      renderSelectedDate();
+      renderReservationsTable();
+
+      message.textContent = "Reservations loaded successfully.";
+      message.style.color = "green";
+
+    } catch (error) {
+      message.textContent = error.message;
+      message.style.color = "red";
+
+      calendarGrid.replaceChildren();
+
+      const errorMessage = document.createElement("p");
+      errorMessage.className = "empty";
+      errorMessage.textContent = error.message;
+      calendarGrid.appendChild(errorMessage);
+    }
+  }
+
+  async function updateStatus(id, status) {
+    const confirmation = confirm(
+      "Are you sure you want to " +
+      status + " reservation #" + id + "?"
+    );
+
+    if (!confirmation) return;
+
+    message.textContent = "Updating reservation...";
+    message.style.color = "#2563a6";
+
+    try {
+      const response = await fetch(
+        "/api/reservations/" + id + "/status",
+        {
+          method: "PATCH",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ status })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to update reservation.");
+      }
+
+      message.textContent = data.message;
+      message.style.color = "green";
+
+      await loadReservations();
+
+    } catch (error) {
+      message.textContent = error.message;
+      message.style.color = "red";
+    }
+  }
+
+  document.getElementById("prevMonth").addEventListener("click", () => {
+    currentMonth = new Date(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth() - 1,
+      1
+    );
+    renderCalendar();
+  });
+
+  document.getElementById("nextMonth").addEventListener("click", () => {
+    currentMonth = new Date(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth() + 1,
+      1
+    );
+    renderCalendar();
+  });
+
+  document.getElementById("todayButton").addEventListener("click", () => {
+    const today = new Date();
+    currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    selectedDate = getLocalDateString(today);
+    renderCalendar();
+    renderSelectedDate();
+  });
+
+  document.getElementById("refreshButton").addEventListener(
+    "click",
+    loadReservations
+  );
+
+  async function initializePage() {
+    const authorized = await checkAdmin();
+
+    if (authorized) {
+      await loadReservations();
+    }
+  }
+
+  initializePage();
+</script>
+
+</body>
+</html>
