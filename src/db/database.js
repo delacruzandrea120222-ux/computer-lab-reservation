@@ -1,11 +1,19 @@
 
 import Database from "better-sqlite3";
 import path from "node:path";
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const dbPath = path.join(__dirname, "computer_lab.db");
+
+// Railway: /data/computer_lab.db
+// Local development: src/db/computer_lab.db
+const dbPath =
+  process.env.DATABASE_PATH ||
+  path.join(__dirname, "computer_lab.db");
+
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 
 const db = new Database(dbPath);
 
@@ -143,5 +151,6 @@ db.exec(`
 export default db;
 
 console.log("Database connected successfully!");
+console.log("Database path:", dbPath);
 console.log("Database tables are ready!");
 console.log("Issue reporting database migration completed!");
