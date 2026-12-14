@@ -25,8 +25,14 @@ const isAdmin = (req, res) => {
 };
 
 // GET ALL COMPUTER UNITS
+// Any logged-in user can view computer units.
 export const getAllComputerUnits = (req, res) => {
-  if (!isAdmin(req, res)) return;
+  if (!req.session.user) {
+    return res.status(401).json({
+      success: false,
+      message: "Please login first."
+    });
+  }
 
   try {
     const units = db.prepare(`

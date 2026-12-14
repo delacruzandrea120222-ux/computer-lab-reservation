@@ -226,8 +226,8 @@ test("Computer Unit API: should reject retrieving units without login", async ()
   assert.equal(data.success, false);
 });
 
-// 2. REJECT STUDENT ACCESS
-test("Computer Unit API: should reject a student retrieving all units", async () => {
+// 2. ALLOW STUDENT TO VIEW COMPUTER UNITS
+test("Computer Unit API: should allow a student to retrieve all units", async () => {
   const response = await apiRequest(
     "/api/computer-units",
     {},
@@ -236,8 +236,9 @@ test("Computer Unit API: should reject a student retrieving all units", async ()
 
   const data = await response.json();
 
-  assert.equal(response.status, 403);
-  assert.equal(data.success, false);
+  assert.equal(response.status, 200);
+  assert.equal(data.success, true);
+  assert.ok(Array.isArray(data.units));
 });
 
 // 3. ADMIN GET ALL COMPUTER UNITS
