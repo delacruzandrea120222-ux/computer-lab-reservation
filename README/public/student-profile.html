@@ -1,0 +1,732 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Profile | Computer Lab System</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+:root {
+  --navy: #102d50;
+  --blue: #1d4e89;
+  --background: #f4f7fb;
+  --text: #24364b;
+  --muted: #718096;
+  --white: #fff;
+  --border: #e7edf4;
+}
+
+body {
+  background: var(--background);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 260px;
+  height: 100vh;
+  background: var(--navy);
+  color: white;
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 25px 17px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 10px 30px;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+}
+
+.brand-icon {
+  width: 43px;
+  height: 43px;
+  background: #2563a6;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+}
+
+.brand h2 {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.brand span {
+  display: block;
+  color: #a9c4e4;
+  font-size: 11px;
+  font-weight: normal;
+}
+
+.menu-label {
+  color: #91aac8;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+  margin: 30px 12px 12px;
+}
+
+.nav-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.nav-menu a {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: #c5d5e8;
+  text-decoration: none;
+  padding: 13px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.nav-menu a:hover,
+.nav-menu a.active {
+  background: #2563a6;
+  color: white;
+}
+
+.nav-icon {
+  width: 21px;
+  text-align: center;
+  font-size: 17px;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  border-top: 1px solid rgba(255,255,255,.12);
+  padding-top: 20px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.avatar {
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  background: #dceafe;
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  font-weight: bold;
+}
+
+.profile-info {
+  min-width: 0;
+}
+
+.profile-info strong {
+  display: block;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-info span {
+  color: #a9c4e4;
+  font-size: 11px;
+}
+
+.logout-btn {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,.2);
+  background: transparent;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.logout-btn:hover {
+  background: #dc3545;
+}
+
+.main-content {
+  margin-left: 260px;
+  min-height: 100vh;
+}
+
+.topbar {
+  min-height: 75px;
+  background: white;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 38px;
+}
+
+.topbar h3 {
+  font-size: 17px;
+  color: var(--navy);
+}
+
+.topbar small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.content {
+  padding: 35px 38px;
+  max-width: 1100px;
+  margin: auto;
+}
+
+.page-heading {
+  margin-bottom: 25px;
+}
+
+.page-heading h1 {
+  color: var(--navy);
+  font-size: 25px;
+  margin-bottom: 7px;
+}
+
+.page-heading p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.profile-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 28px;
+  box-shadow: 0 4px 14px rgba(15,35,60,.04);
+}
+
+.profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 23px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 25px;
+}
+
+.large-avatar {
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: #dceafe;
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+  font-weight: bold;
+}
+
+.profile-heading h2 {
+  color: var(--navy);
+  font-size: 18px;
+  margin-bottom: 5px;
+}
+
+.profile-heading p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.info-item {
+  margin-bottom: 5px;
+}
+
+.info-item label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.info-item input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 14px;
+  color: var(--text);
+  background: white;
+}
+
+.info-item input:disabled {
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+button {
+  padding: 12px 19px;
+  border: none;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary-btn {
+  background: var(--blue);
+  color: white;
+}
+
+.secondary-btn {
+  background: #e9eef5;
+  color: #334155;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.message {
+  display: none;
+  padding: 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  margin-top: 18px;
+  line-height: 1.5;
+}
+
+.message.show {
+  display: block;
+}
+
+.message.success {
+  background: #ecfdf5;
+  color: #166534;
+}
+
+.message.error {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 25px;
+}
+
+@media(max-width: 850px) {
+  .sidebar {
+    width: 220px;
+  }
+
+  .main-content {
+    margin-left: 220px;
+  }
+
+  .content {
+    padding: 25px 20px;
+  }
+
+  .topbar {
+    padding: 15px 20px;
+  }
+}
+
+@media(max-width: 650px) {
+  .sidebar {
+    position: relative;
+    width: 100%;
+    height: auto;
+    padding: 15px;
+  }
+
+  .brand {
+    padding-bottom: 15px;
+  }
+
+  .menu-label {
+    margin-top: 18px;
+  }
+
+  .nav-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sidebar-bottom {
+    margin-top: 15px;
+  }
+
+  .main-content {
+    margin-left: 0;
+  }
+
+  .content {
+    padding: 20px 15px;
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-card {
+    padding: 20px;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">💻</div>
+    <div>
+      <h2>Computer Lab</h2>
+      <span>Reservation System</span>
+    </div>
+  </div>
+
+  <p class="menu-label">MAIN MENU</p>
+
+  <nav class="nav-menu">
+    <a href="dashboard.html">
+      <span class="nav-icon">▦</span>Dashboard
+    </a>
+
+    <a href="reservation.html">
+      <span class="nav-icon">📅</span>Lab Reservation
+    </a>
+
+    <a href="report-issue.html">
+      <span class="nav-icon">⚠</span>Report an Issue
+    </a>
+
+    <a href="my-reservations.html">
+      <span class="nav-icon">📋</span>My Reservations
+    </a>
+
+    <a href="my-issues.html">
+      <span class="nav-icon">🛠</span>My Issue Reports
+    </a>
+
+    <a href="student-profile.html" class="active">
+      <span class="nav-icon">👤</span>My Profile
+    </a>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <div class="profile">
+      <div class="avatar" id="sidebarAvatar">S</div>
+      <div class="profile-info">
+        <strong id="sidebarName">Loading...</strong>
+        <span>Student Account</span>
+      </div>
+    </div>
+
+    <button class="logout-btn" id="logoutButton">
+      ↪ &nbsp; Logout
+    </button>
+  </div>
+</aside>
+
+<div class="main-content">
+
+  <header class="topbar">
+    <div>
+      <h3>My Profile</h3>
+      <small>Student Account Information</small>
+    </div>
+  </header>
+
+  <main class="content">
+
+    <section class="page-heading">
+      <h1>My Student Profile</h1>
+      <p>View and manage your personal account information.</p>
+    </section>
+
+    <section class="profile-card">
+
+      <div class="profile-heading">
+        <div class="large-avatar" id="largeAvatar">S</div>
+        <div>
+          <h2 id="displayName">Loading...</h2>
+          <p>Student Account</p>
+        </div>
+      </div>
+
+      <form id="profileForm">
+
+        <div class="info-grid">
+
+          <div class="info-item">
+            <label for="studentId">Student ID</label>
+            <input type="text" id="studentId" disabled>
+          </div>
+
+          <div class="info-item">
+            <label for="studentRole">Account Role</label>
+            <input type="text" id="studentRole" disabled>
+          </div>
+
+          <div class="info-item">
+            <label for="studentName">Full Name</label>
+            <input type="text" id="studentName" maxlength="100" required disabled>
+          </div>
+
+          <div class="info-item">
+            <label for="studentEmail">Email Address</label>
+            <input type="email" id="studentEmail" maxlength="150" required disabled>
+          </div>
+
+        </div>
+
+        <div class="actions">
+          <button type="button" class="primary-btn" id="editButton">
+            Edit Profile
+          </button>
+
+          <button type="submit" class="primary-btn" id="saveButton" hidden>
+            Save Changes
+          </button>
+
+          <button type="button" class="secondary-btn" id="cancelButton" hidden>
+            Cancel
+          </button>
+        </div>
+
+        <p class="message" id="profileMessage" role="status"></p>
+
+      </form>
+    </section>
+
+  </main>
+
+  <footer>
+    © 2026 Computer Lab Reservation and Issue Reporting System
+  </footer>
+
+</div>
+
+<script>
+const studentId = document.getElementById("studentId");
+const studentRole = document.getElementById("studentRole");
+const studentName = document.getElementById("studentName");
+const studentEmail = document.getElementById("studentEmail");
+
+const displayName = document.getElementById("displayName");
+const sidebarName = document.getElementById("sidebarName");
+const sidebarAvatar = document.getElementById("sidebarAvatar");
+const largeAvatar = document.getElementById("largeAvatar");
+
+const editButton = document.getElementById("editButton");
+const saveButton = document.getElementById("saveButton");
+const cancelButton = document.getElementById("cancelButton");
+const profileForm = document.getElementById("profileForm");
+const profileMessage = document.getElementById("profileMessage");
+
+let originalName = "";
+let originalEmail = "";
+
+function showMessage(message, type) {
+  profileMessage.textContent = message;
+  profileMessage.className = "message show " + type;
+}
+
+function clearMessage() {
+  profileMessage.textContent = "";
+  profileMessage.className = "message";
+}
+
+function updateDisplayedName(name) {
+  displayName.textContent = name;
+  sidebarName.textContent = name;
+
+  const firstLetter = name.charAt(0).toUpperCase();
+
+  largeAvatar.textContent = firstLetter;
+  sidebarAvatar.textContent = firstLetter;
+}
+
+function setEditing(enabled) {
+  studentName.disabled = !enabled;
+  studentEmail.disabled = !enabled;
+
+  editButton.hidden = enabled;
+  saveButton.hidden = !enabled;
+  cancelButton.hidden = !enabled;
+}
+
+async function loadProfile() {
+  try {
+    const response = await fetch("/api/auth/me", {
+      credentials: "same-origin"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      window.location.replace("/login.html");
+      return;
+    }
+
+    if (data.user.role !== "student") {
+      if (data.user.role === "admin") {
+        window.location.replace("/admin-dashboard.html");
+      } else {
+        window.location.replace("/login.html");
+      }
+      return;
+    }
+
+    studentId.value = data.user.id;
+    studentRole.value = data.user.role;
+    studentName.value = data.user.name;
+    studentEmail.value = data.user.email;
+
+    originalName = data.user.name;
+    originalEmail = data.user.email;
+
+    updateDisplayedName(data.user.name);
+
+  } catch (error) {
+    showMessage(
+      "Unable to load your profile. Please check your connection.",
+      "error"
+    );
+  }
+}
+
+editButton.addEventListener("click", () => {
+  clearMessage();
+
+  originalName = studentName.value;
+  originalEmail = studentEmail.value;
+
+  setEditing(true);
+  studentName.focus();
+});
+
+cancelButton.addEventListener("click", () => {
+  studentName.value = originalName;
+  studentEmail.value = originalEmail;
+
+  setEditing(false);
+  clearMessage();
+});
+
+profileForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const name = studentName.value.trim();
+  const email = studentEmail.value.trim();
+
+  if (!name || !email) {
+    showMessage("Please complete all required fields.", "error");
+    return;
+  }
+
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving...";
+
+  clearMessage();
+
+  try {
+    const response = await fetch("/api/auth/profile", {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name, email })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to update profile.");
+    }
+
+    studentId.value = data.user.id;
+    studentRole.value = data.user.role;
+    studentName.value = data.user.name;
+    studentEmail.value = data.user.email;
+
+    originalName = data.user.name;
+    originalEmail = data.user.email;
+
+    updateDisplayedName(data.user.name);
+    setEditing(false);
+
+    showMessage(data.message, "success");
+
+  } catch (error) {
+    showMessage(error.message, "error");
+
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "Save Changes";
+  }
+});
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  try {
+    const response = await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin"
+    });
+
+    if (response.ok) {
+      window.location.replace("/login.html");
+    } else {
+      showMessage("Unable to logout. Please try again.", "error");
+    }
+
+  } catch (error) {
+    showMessage("Server connection error.", "error");
+  }
+});
+
+loadProfile();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,505 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Issues - Computer Lab System</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    body {
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    header {
+      background: #123b68;
+      color: white;
+      padding: 18px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand h2 {
+      font-size: 21px;
+    }
+
+    .brand p {
+      color: #dbeafe;
+      font-size: 12px;
+      margin-top: 3px;
+    }
+
+    .dashboard-link {
+      color: white;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+
+    .dashboard-link:hover {
+      color: #bfdbfe;
+      transform: translateX(-3px);
+    }
+
+    main {
+      max-width: 1250px;
+      margin: 35px auto;
+      padding: 0 22px;
+    }
+
+    h1 {
+      color: #123b68;
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+
+    .description {
+      color: #64748b;
+      margin-bottom: 25px;
+      line-height: 1.6;
+    }
+
+    .summary {
+      background: white;
+      padding: 22px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .summary p {
+      color: #64748b;
+    }
+
+    .summary strong {
+      color: #123b68;
+      font-size: 23px;
+      margin-left: 5px;
+    }
+
+    button {
+      border: none;
+      padding: 10px 15px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .refresh {
+      background: #174b8a;
+      color: white;
+    }
+
+    .refresh:hover {
+      background: #2563a6;
+    }
+
+    #message {
+      margin: 15px 0;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 950px;
+    }
+
+    th, td {
+      padding: 15px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+      vertical-align: top;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    th {
+      background: #eaf0f8;
+      color: #123b68;
+      font-size: 13px;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 15px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .reported {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .in_progress {
+      background: #cce5ff;
+      color: #004085;
+    }
+
+    .resolved {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .progress-button {
+      background: #007bff;
+      color: white;
+      margin: 3px;
+    }
+
+    .resolved-button {
+      background: #218838;
+      color: white;
+      margin: 3px;
+    }
+
+    .progress-button:hover {
+      background: #0056b3;
+    }
+
+    .resolved-button:hover {
+      background: #166534;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 30px;
+      color: #777;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        padding: 16px 5%;
+      }
+
+      .brand h2 {
+        font-size: 18px;
+      }
+
+      main {
+        margin-top: 25px;
+      }
+
+      h1 {
+        font-size: 23px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="brand">
+      <h2>Computer Lab</h2>
+      <p>Reservation System</p>
+    </div>
+
+    <a href="admin-dashboard.html" class="dashboard-link">
+      ← Dashboard
+    </a>
+  </header>
+
+  <main>
+
+    <h1>Manage Student Issue Reports</h1>
+
+    <p class="description">
+      View and monitor technical problems reported by students.
+      Update the status when an issue is being handled or resolved.
+    </p>
+
+    <div class="summary">
+      <p>
+        Total Issue Reports:
+        <strong id="totalIssues">0</strong>
+      </p>
+
+      <button class="refresh" id="refreshButton">
+        ↻ Refresh List
+      </button>
+    </div>
+
+    <p id="message"></p>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Student</th>
+            <th>Laboratory</th>
+            <th>Issue Title</th>
+            <th>Description</th>
+            <th>Date Reported</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="issuesTable">
+          <tr>
+            <td colspan="8" class="empty">
+              Loading issue reports...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+
+  <footer>
+    © 2026 Computer Lab Reservation System
+  </footer>
+
+  <script>
+    const message = document.getElementById("message");
+    const issuesTable = document.getElementById("issuesTable");
+    const totalIssues = document.getElementById("totalIssues");
+
+    async function checkAdmin() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.user) {
+          window.location.replace("/login.html");
+          return false;
+        }
+
+        if (data.user.role !== "admin") {
+          window.location.replace("/dashboard.html");
+          return false;
+        }
+
+        return true;
+
+      } catch (error) {
+        message.textContent =
+          "Unable to verify administrator account.";
+        message.style.color = "red";
+        return false;
+      }
+    }
+
+    function createCell(text) {
+      const cell = document.createElement("td");
+      cell.textContent = text ?? "";
+      return cell;
+    }
+
+    function createButton(label, className, onClick) {
+      const button = document.createElement("button");
+      button.textContent = label;
+      button.className = className;
+      button.addEventListener("click", onClick);
+      return button;
+    }
+
+    function formatDate(dateValue) {
+      if (!dateValue) return "N/A";
+
+      const date = new Date(dateValue.replace(" ", "T") + "Z");
+
+      if (Number.isNaN(date.getTime())) {
+        return dateValue;
+      }
+
+      return date.toLocaleString();
+    }
+
+    async function loadIssues() {
+      message.textContent = "Loading issue reports...";
+      message.style.color = "#174b8a";
+
+      try {
+        const response = await fetch("/api/issues/all", {
+          credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Unable to load issue reports."
+          );
+        }
+
+        const issues = data.issues || [];
+
+        totalIssues.textContent = issues.length;
+        issuesTable.replaceChildren();
+
+        if (issues.length === 0) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+
+          cell.colSpan = 8;
+          cell.className = "empty";
+          cell.textContent = "No issue reports found.";
+
+          row.appendChild(cell);
+          issuesTable.appendChild(row);
+        }
+
+        issues.forEach(issue => {
+          const row = document.createElement("tr");
+
+          row.appendChild(createCell("#" + issue.id));
+
+          row.appendChild(createCell(
+            issue.student_name + " (" + issue.student_email + ")"
+          ));
+
+          row.appendChild(createCell(
+            issue.lab_name + " (" + issue.room_number + ")"
+          ));
+
+          row.appendChild(createCell(issue.issue_title));
+          row.appendChild(createCell(issue.description));
+          row.appendChild(createCell(formatDate(issue.reported_at)));
+
+          const statusCell = document.createElement("td");
+          const statusBadge = document.createElement("span");
+
+          statusBadge.className = "status " + issue.status;
+          statusBadge.textContent =
+            issue.status.replace("_", " ").toUpperCase();
+
+          statusCell.appendChild(statusBadge);
+          row.appendChild(statusCell);
+
+          const actionCell = document.createElement("td");
+
+          if (issue.status === "reported") {
+            actionCell.appendChild(
+              createButton("In Progress", "progress-button", () => {
+                updateIssue(issue.id, "in_progress");
+              })
+            );
+
+            actionCell.appendChild(
+              createButton("Resolve", "resolved-button", () => {
+                updateIssue(issue.id, "resolved");
+              })
+            );
+
+          } else if (issue.status === "in_progress") {
+            actionCell.appendChild(
+              createButton("Mark Resolved", "resolved-button", () => {
+                updateIssue(issue.id, "resolved");
+              })
+            );
+
+          } else {
+            actionCell.textContent = "No action available";
+          }
+
+          row.appendChild(actionCell);
+          issuesTable.appendChild(row);
+        });
+
+        message.textContent =
+          "Issue reports loaded successfully.";
+        message.style.color = "green";
+
+      } catch (error) {
+        message.textContent = error.message;
+        message.style.color = "red";
+      }
+    }
+
+    async function updateIssue(issueId, status) {
+      const confirmation = confirm(
+        "Are you sure you want to change this issue status to " +
+        status.replace("_", " ") + "?"
+      );
+
+      if (!confirmation) return;
+
+      try {
+        const response = await fetch(
+          "/api/issues/" + issueId + "/status",
+          {
+            method: "PATCH",
+            credentials: "same-origin",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ status })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Unable to update issue status."
+          );
+        }
+
+        message.textContent = data.message;
+        message.style.color = "green";
+
+        await loadIssues();
+
+      } catch (error) {
+        message.textContent = error.message;
+        message.style.color = "red";
+      }
+    }
+
+    document.getElementById("refreshButton").addEventListener(
+      "click",
+      loadIssues
+    );
+
+    async function initializePage() {
+      const authorized = await checkAdmin();
+
+      if (authorized) {
+        await loadIssues();
+      }
+    }
+
+    initializePage();
+  </script>
+
+</body>
+</html>

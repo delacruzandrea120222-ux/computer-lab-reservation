@@ -1,0 +1,289 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Architecture | Computer Lab Reservation System</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f3f6fb;
+      color: #1e293b;
+      line-height: 1.6;
+      padding: 30px 18px;
+    }
+
+    main {
+      max-width: 1050px;
+      margin: auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    h1 {
+      color: #173b70;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #64748b;
+    }
+
+    section {
+      background: white;
+      padding: 22px;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px rgba(0,0,0,.06);
+    }
+
+    h2 {
+      color: #173b70;
+      margin-bottom: 15px;
+      font-size: 20px;
+    }
+
+    .architecture {
+      display: grid;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .layer {
+      border: 2px solid #2563eb;
+      background: #eff6ff;
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .layer h3 {
+      color: #1d4ed8;
+      margin-bottom: 5px;
+    }
+
+    .arrow {
+      font-size: 25px;
+      font-weight: bold;
+      color: #64748b;
+    }
+
+    .external {
+      border-color: #0f766e;
+      background: #f0fdfa;
+    }
+
+    .external h3 {
+      color: #0f766e;
+    }
+
+    .database {
+      border-color: #7c3aed;
+      background: #f5f3ff;
+    }
+
+    .database h3 {
+      color: #6d28d9;
+    }
+
+    .two-columns {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+    }
+
+    .info {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 15px;
+      border-radius: 9px;
+    }
+
+    ul {
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    .note {
+      color: #64748b;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 650px) {
+      body {
+        padding: 15px 10px;
+      }
+
+      section {
+        padding: 16px;
+      }
+
+      .two-columns {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Computer Lab Reservation System</h1>
+    <p class="subtitle">System Architecture and Application Workflow</p>
+  </header>
+
+  <section>
+    <h2>1. System Architecture Diagram</h2>
+    <div class="architecture">
+      <div class="layer">
+        <h3>Users</h3>
+        <p>Administrator · Laboratory Staff · Students</p>
+      </div>
+
+      <div class="arrow">↓</div>
+
+      <div class="layer">
+        <h3>Frontend Layer</h3>
+        <p>HTML · CSS · JavaScript</p>
+        <p>Login · Student Dashboard · Admin Dashboard · Staff Dashboard</p>
+      </div>
+
+      <div class="arrow">↓ HTTP Requests / JSON Responses</div>
+
+      <div class="layer">
+        <h3>Backend Layer</h3>
+        <p>Node.js · Express.js · REST API</p>
+        <p>Authentication · Sessions · Reservations · Issue Reports</p>
+        <p>Notifications · Computer Units · Reports · Validation</p>
+        <p>Custom Middleware · Request Logger · Error Handler</p>
+      </div>
+
+      <div class="arrow">↓</div>
+
+      <div class="layer database">
+        <h3>Database Layer</h3>
+        <p>SQLite · better-sqlite3</p>
+        <p>Users · Laboratories · Reservations · Issues · Notifications · Computer Units</p>
+      </div>
+
+      <div class="arrow">↕ External API Requests</div>
+
+      <div class="layer external">
+        <h3>External Services</h3>
+        <p>Nager.Date Public Holidays API</p>
+        <p>Primary API and Backup API</p>
+      </div>
+    </div>
+    <p class="note">Arrows represent the main communication flow between application layers and the external holiday service.</p>
+  </section>
+
+  <section>
+    <h2>2. Main System Components</h2>
+    <div class="two-columns">
+      <div class="info">
+        <h3>Frontend</h3>
+        <ul>
+          <li>Displays pages and dashboards.</li>
+          <li>Sends requests to backend API endpoints.</li>
+          <li>Displays records and system notifications.</li>
+        </ul>
+      </div>
+
+      <div class="info">
+        <h3>Backend</h3>
+        <ul>
+          <li>Processes API requests.</li>
+          <li>Authenticates users and checks roles.</li>
+          <li>Validates reservations and issue reports.</li>
+          <li>Handles errors and logs requests.</li>
+        </ul>
+      </div>
+
+      <div class="info">
+        <h3>Database</h3>
+        <ul>
+          <li>Stores user accounts and roles.</li>
+          <li>Stores reservation and issue records.</li>
+          <li>Stores laboratory units and notifications.</li>
+        </ul>
+      </div>
+
+      <div class="info">
+        <h3>External API</h3>
+        <ul>
+          <li>Retrieves Philippine public holidays.</li>
+          <li>Uses a backup API when the primary service fails.</li>
+          <li>Prevents reservations on verified public holidays.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Runtime Flow A: User Login</h2>
+    <ol>
+      <li>A student, staff member, or administrator opens the application.</li>
+      <li>The user submits their email and password.</li>
+      <li>The frontend sends a login request to the Express REST API.</li>
+      <li>The backend validates the credentials against the database.</li>
+      <li>The server creates an authenticated session when credentials are valid.</li>
+      <li>The user is redirected to the dashboard corresponding to their role.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>4. Runtime Flow B: Laboratory Reservation</h2>
+    <ol>
+      <li>The student selects a laboratory, date, and reservation time.</li>
+      <li>The frontend requests public holiday information.</li>
+      <li>The backend checks the primary holiday API and uses the backup when necessary.</li>
+      <li>The backend validates the reservation request and checks availability.</li>
+      <li>The reservation is saved in SQLite with its initial status.</li>
+      <li>The administrator reviews the reservation and approves or rejects it.</li>
+      <li>The system updates the reservation and generates a notification.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>5. Technology Stack</h2>
+    <ul>
+      <li><strong>Runtime:</strong> Node.js</li>
+      <li><strong>Backend Framework:</strong> Express.js</li>
+      <li><strong>Frontend:</strong> HTML, CSS, JavaScript</li>
+      <li><strong>Database:</strong> SQLite with better-sqlite3</li>
+      <li><strong>Authentication:</strong> Express Session and bcrypt</li>
+      <li><strong>External API:</strong> Nager.Date Public Holidays API</li>
+      <li><strong>Testing:</strong> Node.js Test Runner</li>
+      <li><strong>Version Control:</strong> Git and GitHub</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>6. Legend and Deployment Note</h2>
+    <ul>
+      <li>Blue: Application layers and internal processing.</li>
+      <li>Purple: Database storage.</li>
+      <li>Teal: External API services.</li>
+      <li>Arrows: Request, response, and data flow.</li>
+    </ul>
+    <p class="note">
+      This diagram describes the implemented local application architecture.
+      Production hosting and deployment infrastructure will be documented
+      after deployment is completed.
+    </p>
+  </section>
+</main>
+</body>
+</html>

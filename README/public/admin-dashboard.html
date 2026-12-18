@@ -1,0 +1,970 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | Computer Lab System</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    :root {
+      --navy: #102d50;
+      --blue: #2563a6;
+      --light-blue: #e8f1fb;
+      --background: #f3f6fb;
+      --text: #1e293b;
+      --muted: #64748b;
+      --white: #ffffff;
+      --border: #e5eaf1;
+    }
+
+    body {
+      background: var(--background);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 260px;
+      height: 100vh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      background: var(--navy);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      padding: 25px 18px;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 10px 30px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .brand-icon {
+      width: 43px;
+      height: 43px;
+      background: var(--blue);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 23px;
+    }
+
+    .brand h2 {
+      font-size: 17px;
+    }
+
+    .brand small {
+      display: block;
+      color: #b9cbe0;
+      font-size: 11px;
+      margin-top: 3px;
+    }
+
+    .menu-label {
+      color: #91a9c5;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 1.2px;
+      padding: 30px 12px 12px;
+    }
+
+    .nav-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nav-menu a {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 13px 14px;
+      color: #d7e3f1;
+      text-decoration: none;
+      border-radius: 9px;
+      font-size: 14px;
+      transition: 0.2s;
+    }
+
+    .nav-menu a:hover,
+    .nav-menu a.active {
+      background: var(--blue);
+      color: white;
+    }
+
+    .nav-icon {
+      width: 23px;
+      text-align: center;
+      font-size: 18px;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      padding-top: 18px;
+    }
+
+    .admin-profile {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .avatar {
+      width: 39px;
+      height: 39px;
+      border-radius: 50%;
+      background: #dbeafe;
+      color: var(--navy);
+      display: grid;
+      place-items: center;
+      font-weight: bold;
+    }
+
+    .admin-profile strong {
+      font-size: 13px;
+      display: block;
+    }
+
+    .admin-profile small {
+      color: #b9cbe0;
+      font-size: 11px;
+    }
+
+    .logout-btn {
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      padding: 12px;
+      color: white;
+      background: rgba(220,53,69,0.18);
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+      transition: 0.2s;
+    }
+
+    .logout-btn:hover {
+      background: #dc3545;
+    }
+
+    .main-content {
+      margin-left: 260px;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      height: 75px;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 35px;
+    }
+
+    .topbar h3 {
+      color: var(--navy);
+      font-size: 17px;
+    }
+
+    .topbar-right {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .content {
+      padding: 30px 35px;
+      max-width: 1500px;
+      margin: auto;
+    }
+
+    .welcome-banner {
+      background: linear-gradient(120deg, #102d50, #2563a6);
+      color: white;
+      border-radius: 16px;
+      padding: 30px;
+      margin-bottom: 28px;
+      box-shadow: 0 7px 20px rgba(16,45,80,0.13);
+    }
+
+    .welcome-banner h1 {
+      font-size: 27px;
+      margin-bottom: 9px;
+    }
+
+    .welcome-banner p {
+      color: #dbeafe;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .welcome-label {
+      display: inline-block;
+      margin-top: 17px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.15);
+      font-size: 12px;
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 28px 0 16px;
+    }
+
+    .section-heading h2 {
+      color: var(--navy);
+      font-size: 19px;
+    }
+
+    .section-heading p {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 17px;
+    }
+
+    .stat-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 21px;
+      box-shadow: 0 3px 12px rgba(15,23,42,0.035);
+      min-width: 0;
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stat-icon {
+      width: 43px;
+      height: 43px;
+      border-radius: 11px;
+      background: var(--light-blue);
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+    }
+
+    .stat-card h3 {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 17px;
+    }
+
+    .stat-number {
+      font-size: 28px;
+      color: var(--navy);
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .stat-note {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 5px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .panel {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 23px;
+      box-shadow: 0 3px 12px rgba(15,23,42,0.035);
+      min-width: 0;
+    }
+
+    .panel h3 {
+      color: var(--navy);
+      font-size: 16px;
+      margin-bottom: 5px;
+    }
+
+    .panel-subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 22px;
+    }
+
+    .chart-row {
+      margin-bottom: 17px;
+    }
+
+    .chart-info {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .chart-info span:first-child {
+      color: var(--text);
+      text-transform: capitalize;
+    }
+
+    .chart-info span:last-child {
+      color: var(--muted);
+      font-weight: bold;
+    }
+
+    .bar-track {
+      height: 9px;
+      background: #edf1f6;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #2563a6, #60a5fa);
+      border-radius: 20px;
+      transition: width 0.5s;
+    }
+
+    .empty-chart {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .activity-panel {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      overflow: hidden;
+      box-shadow: 0 3px 12px rgba(15,23,42,0.035);
+    }
+
+    .activity-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .activity-table th,
+    .activity-table td {
+      text-align: left;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .activity-table th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .activity-table td {
+      color: var(--text);
+    }
+
+    .activity-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: bold;
+      text-transform: capitalize;
+      background: #eaf1fb;
+      color: #2563a6;
+    }
+
+    .status.approved,
+    .status.resolved {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .status.rejected,
+    .status.cancelled {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .status.pending,
+    .status.reported {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .status.in_progress {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .empty-activity {
+      text-align: center;
+      color: var(--muted);
+      padding: 30px;
+      font-size: 13px;
+    }
+
+    #message {
+      color: #dc3545;
+      font-size: 13px;
+      margin-top: 15px;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 25px;
+    }
+
+    @media (max-width: 1100px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 750px) {
+      .sidebar {
+        width: 75px;
+        padding: 20px 10px;
+      }
+
+      .brand {
+        justify-content: center;
+        padding: 0 0 25px;
+      }
+
+      .brand-text,
+      .menu-label,
+      .nav-text,
+      .admin-profile div:last-child,
+      .logout-text {
+        display: none;
+      }
+
+      .nav-menu a {
+        justify-content: center;
+        padding: 14px 8px;
+      }
+
+      .nav-icon {
+        font-size: 20px;
+      }
+
+      .admin-profile {
+        justify-content: center;
+        padding: 8px 0;
+      }
+
+      .logout-btn {
+        text-align: center;
+        padding: 12px 5px;
+      }
+
+      .main-content {
+        margin-left: 75px;
+      }
+
+      .topbar {
+        padding: 0 18px;
+      }
+
+      .content {
+        padding: 22px 17px;
+      }
+
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 500px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .welcome-banner {
+        padding: 23px;
+      }
+
+      .welcome-banner h1 {
+        font-size: 22px;
+      }
+
+      .activity-panel {
+        overflow-x: auto;
+      }
+
+      .activity-table {
+        min-width: 650px;
+      }
+
+      .topbar h3 {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <aside class="sidebar">
+
+    <div class="brand">
+      <div class="brand-icon">💻</div>
+      <div class="brand-text">
+        <h2>Computer Lab</h2>
+        <small>Reservation System</small>
+      </div>
+    </div>
+
+    <div class="menu-label">MAIN MENU</div>
+
+    <nav class="nav-menu">
+      <a href="admin-dashboard.html" class="active">
+        <span class="nav-icon">▦</span>
+        <span class="nav-text">Dashboard</span>
+      </a>
+
+      <a href="admin-reservations.html">
+        <span class="nav-icon">📅</span>
+        <span class="nav-text">Manage Reservations</span>
+      </a>
+
+      <a href="admin-issues.html">
+        <span class="nav-icon">🔧</span>
+        <span class="nav-text">Manage Issue Reports</span>
+      </a>
+
+      <a href="admin-computers.html">
+        <span class="nav-icon">💻</span>
+        <span class="nav-text">Computer Unit Management</span>
+      </a>
+
+      <a href="admin-reports.html">
+        <span class="nav-icon">📊</span>
+        <span class="nav-text">Reports and Export</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="admin-profile">
+        <div class="avatar" id="adminAvatar">A</div>
+        <div>
+          <strong id="sidebarAdminName">Administrator</strong>
+          <small>System Admin</small>
+        </div>
+      </div>
+
+      <button class="logout-btn" id="logoutButton">
+        <span>↪</span>
+        <span class="logout-text"> Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+
+    <header class="topbar">
+      <h3>Admin Dashboard</h3>
+      <div class="topbar-right">Administrator Panel</div>
+    </header>
+
+    <main class="content">
+
+      <section class="welcome-banner">
+        <h1>Welcome, <span id="adminName">Administrator</span>!</h1>
+        <p>
+          Manage computer laboratory reservations, monitor reported issues,
+          and keep track of your laboratory activities.
+        </p>
+        <span class="welcome-label">Administrator Account</span>
+      </section>
+
+      <section>
+        <div class="section-heading">
+          <div>
+            <h2>Dashboard Overview</h2>
+            <p>Summary of your computer laboratory system</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+
+          <div class="stat-card">
+            <div class="stat-top"><div class="stat-icon">👨‍🎓</div></div>
+            <h3>Total Students</h3>
+            <div class="stat-number" id="totalStudents">—</div>
+            <div class="stat-note">Registered student accounts</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top"><div class="stat-icon">📅</div></div>
+            <h3>Total Reservations</h3>
+            <div class="stat-number" id="totalReservations">—</div>
+            <div class="stat-note">All reservation requests</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top"><div class="stat-icon">🔧</div></div>
+            <h3>Total Issue Reports</h3>
+            <div class="stat-number" id="totalIssues">—</div>
+            <div class="stat-note">All reported laboratory issues</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top"><div class="stat-icon">🏫</div></div>
+            <h3>Total Laboratories</h3>
+            <div class="stat-number" id="totalLaboratories">—</div>
+            <div class="stat-note">Registered laboratories</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top"><div class="stat-icon">⏳</div></div>
+            <h3>Pending Reservations</h3>
+            <div class="stat-number" id="pendingReservations">—</div>
+            <div class="stat-note">Waiting for administrator action</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top"><div class="stat-icon">✅</div></div>
+            <h3>Approved Reservations</h3>
+            <div class="stat-number" id="approvedReservations">—</div>
+            <div class="stat-note">Approved reservation requests</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top"><div class="stat-icon">🛠️</div></div>
+            <h3>Issues In Progress</h3>
+            <div class="stat-number" id="inProgressIssues">—</div>
+            <div class="stat-note">Issues currently being handled</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top"><div class="stat-icon">✔️</div></div>
+            <h3>Resolved Issues</h3>
+            <div class="stat-number" id="resolvedIssues">—</div>
+            <div class="stat-note">Successfully resolved reports</div>
+          </div>
+
+        </div>
+      </section>
+
+      <section>
+        <div class="section-heading">
+          <div>
+            <h2>System Statistics</h2>
+            <p>Reservation and issue report status breakdown</p>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="panel">
+            <h3>Reservation Status</h3>
+            <p class="panel-subtitle">Overview of reservation requests</p>
+            <div id="reservationChart">
+              <p class="empty-chart">Loading reservation statistics...</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Issue Report Status</h3>
+            <p class="panel-subtitle">Overview of reported laboratory problems</p>
+            <div id="issueChart">
+              <p class="empty-chart">Loading issue statistics...</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-heading">
+          <div>
+            <h2>Recent Activities</h2>
+            <p>Latest reservation requests and issue reports</p>
+          </div>
+        </div>
+
+        <div class="activity-panel">
+          <table class="activity-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Student</th>
+                <th>Laboratory</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+
+            <tbody id="recentActivities">
+              <tr>
+                <td colspan="6" class="empty-activity">
+                  Loading recent activities...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p id="message"></p>
+    </main>
+
+    <footer>© 2026 Computer Lab Reservation System</footer>
+  </div>
+
+  <script>
+    async function loadAdmin() {
+      const message = document.getElementById("message");
+
+      try {
+        const response = await fetch("/api/auth/me", {
+          credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.user) {
+          window.location.replace("/login.html");
+          return;
+        }
+
+        if (data.user.role !== "admin") {
+          window.location.replace("/dashboard.html");
+          return;
+        }
+
+        const name = data.user.name || "Administrator";
+
+        document.getElementById("adminName").textContent = name;
+        document.getElementById("sidebarAdminName").textContent = name;
+        document.getElementById("adminAvatar").textContent =
+          name.charAt(0).toUpperCase();
+
+      } catch (error) {
+        message.textContent =
+          "Unable to load administrator account information.";
+      }
+    }
+
+    function setStat(id, value) {
+      document.getElementById(id).textContent =
+        Number(value ?? 0).toLocaleString();
+    }
+
+    function renderChart(containerId, items) {
+      const container = document.getElementById(containerId);
+
+      if (!items || items.length === 0) {
+        container.innerHTML =
+          '<p class="empty-chart">No records available yet.</p>';
+        return;
+      }
+
+      const total = items.reduce(
+        (sum, item) => sum + Number(item.total || 0), 0
+      );
+
+      container.innerHTML = "";
+
+      items.forEach(item => {
+        const value = Number(item.total || 0);
+        const percentage = total > 0 ? (value / total) * 100 : 0;
+
+        const row = document.createElement("div");
+        row.className = "chart-row";
+
+        const info = document.createElement("div");
+        info.className = "chart-info";
+
+        const label = document.createElement("span");
+        label.textContent = String(item.status || "Unknown")
+          .replaceAll("_", " ");
+
+        const count = document.createElement("span");
+        count.textContent = value;
+
+        info.append(label, count);
+
+        const track = document.createElement("div");
+        track.className = "bar-track";
+
+        const fill = document.createElement("div");
+        fill.className = "bar-fill";
+        fill.style.width = percentage + "%";
+
+        track.appendChild(fill);
+        row.append(info, track);
+        container.appendChild(row);
+      });
+    }
+
+    function renderActivities(items) {
+      const tbody = document.getElementById("recentActivities");
+      tbody.innerHTML = "";
+
+      if (!items || items.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 6;
+        cell.className = "empty-activity";
+        cell.textContent = "No recent activities available.";
+
+        row.appendChild(cell);
+        tbody.appendChild(row);
+        return;
+      }
+
+      items.forEach(item => {
+        const row = document.createElement("tr");
+
+        const values = [
+          item.activity_type === "reservation"
+            ? "Reservation"
+            : "Issue Report",
+          item.student_name || "Unknown",
+          item.laboratory_name || "Unknown",
+          item.description || "No description",
+          item.status || "Unknown",
+          item.activity_date
+            ? new Date(item.activity_date.replace(" ", "T") + "Z")
+                .toLocaleString()
+            : "N/A"
+        ];
+
+        values.forEach((value, index) => {
+          const cell = document.createElement("td");
+
+          if (index === 4) {
+            const badge = document.createElement("span");
+            badge.className = "status " +
+              String(value).toLowerCase().replaceAll(" ", "_");
+            badge.textContent = String(value).replaceAll("_", " ");
+            cell.appendChild(badge);
+          } else {
+            cell.textContent = value;
+          }
+
+          row.appendChild(cell);
+        });
+
+        tbody.appendChild(row);
+      });
+    }
+
+    async function loadStatistics() {
+      const message = document.getElementById("message");
+
+      try {
+        const response = await fetch("/api/admin/statistics", {
+          credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Failed to load statistics.");
+        }
+
+        const stats = data.statistics;
+
+        setStat("totalStudents", stats.totalStudents);
+        setStat("totalReservations", stats.totalReservations);
+        setStat("totalIssues", stats.totalIssues);
+        setStat("totalLaboratories", stats.totalLaboratories);
+        setStat("pendingReservations", stats.pendingReservations);
+        setStat("approvedReservations", stats.approvedReservations);
+        setStat("inProgressIssues", stats.inProgressIssues);
+        setStat("resolvedIssues", stats.resolvedIssues);
+
+        renderChart("reservationChart", data.charts.reservations);
+        renderChart("issueChart", data.charts.issues);
+        renderActivities(data.recentActivities);
+
+      } catch (error) {
+        console.error("Dashboard Statistics Error:", error);
+
+        message.textContent =
+          error.message || "Unable to load dashboard statistics.";
+
+        document.getElementById("reservationChart").innerHTML =
+          '<p class="empty-chart">Unable to load reservation statistics.</p>';
+
+        document.getElementById("issueChart").innerHTML =
+          '<p class="empty-chart">Unable to load issue statistics.</p>';
+
+        document.getElementById("recentActivities").innerHTML =
+          '<tr><td colspan="6" class="empty-activity">Unable to load recent activities.</td></tr>';
+      }
+    }
+
+    document.getElementById("logoutButton").addEventListener(
+      "click",
+      async () => {
+        try {
+          const response = await fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "same-origin"
+          });
+
+          if (response.ok) {
+            window.location.replace("/login.html");
+          } else {
+            document.getElementById("message").textContent =
+              "Unable to logout. Please try again.";
+          }
+
+        } catch (error) {
+          document.getElementById("message").textContent =
+            "Server connection error.";
+        }
+      }
+    );
+
+    loadAdmin();
+    loadStatistics();
+  </script>
+
+</body>
+</html>

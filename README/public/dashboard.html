@@ -1,0 +1,1026 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Dashboard | Computer Lab System</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",Arial,sans-serif}
+:root{--navy:#102d50;--blue:#1d4e89;--light-blue:#eaf2fb;--background:#f4f7fb;--text:#24364b;--muted:#718096;--white:#fff;--border:#e7edf4}
+body{background:var(--background);color:var(--text);min-height:100vh}
+.sidebar{width:260px;height:100vh;background:var(--navy);color:white;position:fixed;top:0;left:0;display:flex;flex-direction:column;padding:25px 17px;z-index:10}
+.brand{display:flex;align-items:center;gap:12px;padding:5px 10px 30px;border-bottom:1px solid rgba(255,255,255,.12)}
+.brand-icon{width:43px;height:43px;background:#2563a6;border-radius:12px;display:grid;place-items:center;font-size:23px}
+.brand h2{font-size:16px;line-height:1.4}.brand span{display:block;color:#a9c4e4;font-size:11px;font-weight:normal}
+.menu-label{color:#91aac8;font-size:10px;font-weight:bold;letter-spacing:1.5px;margin:30px 12px 12px}
+.nav-menu{display:flex;flex-direction:column;gap:7px}
+.nav-menu a{display:flex;align-items:center;gap:13px;color:#c5d5e8;text-decoration:none;padding:13px 14px;border-radius:9px;font-size:13px;cursor:pointer}
+.nav-menu a:hover,.nav-menu a.active{background:#2563a6;color:white}
+.nav-icon{width:21px;text-align:center;font-size:17px}
+.sidebar-bottom{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:20px}
+.profile{display:flex;align-items:center;gap:11px;padding:10px;margin-bottom:12px}
+.avatar{width:39px;height:39px;border-radius:50%;background:#dceafe;color:var(--navy);display:grid;place-items:center;font-weight:bold}
+.profile-info{min-width:0}.profile-info strong{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.profile-info span{color:#a9c4e4;font-size:11px}
+.logout-btn{width:100%;padding:12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:white;border-radius:8px;cursor:pointer;font-size:13px}
+.logout-btn:hover{background:#dc3545}
+.main-content{margin-left:260px;min-height:100vh}
+.topbar{min-height:75px;background:white;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 38px;gap:15px}
+.topbar h3{font-size:17px;color:var(--navy)}.topbar small{color:var(--muted);font-size:12px}
+.notification-area{position:relative}
+.notification-bell{width:43px;height:43px;border:1px solid var(--border);background:white;border-radius:10px;font-size:21px;cursor:pointer;position:relative}
+.notification-count{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#dc3545;color:white;font-size:10px;font-weight:bold;display:none;align-items:center;justify-content:center}
+.notification-count.show{display:flex}
+.notification-panel{display:none;position:absolute;top:55px;right:0;width:360px;max-width:calc(100vw - 30px);background:white;border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 35px rgba(15,35,60,.17);z-index:50;overflow:hidden}
+.notification-panel.show{display:block}
+.notification-header{padding:16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.notification-header h3{color:var(--navy);font-size:15px}
+.notification-actions{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.notification-actions button{flex:1;border:none;background:var(--light-blue);color:var(--blue);padding:8px 5px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer}
+.notification-list{max-height:350px;overflow-y:auto}
+.notification-item{width:100%;border:none;border-bottom:1px solid var(--border);background:white;padding:14px 16px;display:flex;gap:11px;text-align:left;cursor:pointer}
+.notification-item.unread{background:#eef5fd}
+.notification-icon{width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;background:var(--light-blue);border-radius:9px;font-size:17px}
+.notification-details{min-width:0;flex:1}.notification-details strong{display:block;color:var(--navy);font-size:12px;margin-bottom:4px}
+.notification-details p{color:#64748b;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.notification-details small{display:block;color:#94a3b8;font-size:10px;margin-top:6px}
+.unread-dot{width:8px;height:8px;flex-shrink:0;margin-top:5px;border-radius:50%;background:#2563eb}
+.notification-empty{text-align:center;color:var(--muted);padding:30px 15px;font-size:12px}
+.notification-message{padding:9px 14px;font-size:11px;color:var(--muted);border-top:1px solid var(--border);display:none}
+.notification-message.show{display:block}
+.content{padding:35px 38px;max-width:1450px;margin:auto}
+.welcome{background:linear-gradient(120deg,#123b68,#2865a5);border-radius:15px;padding:32px;color:white;display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:30px;box-shadow:0 8px 22px rgba(18,59,104,.13)}
+.welcome h1{font-size:27px;margin-bottom:9px}.welcome p{color:#d9e8f8;font-size:13px;line-height:1.7}.welcome-icon{font-size:60px}
+.section-heading{margin-bottom:17px}.section-heading h2{font-size:18px;color:var(--navy)}.section-heading p{font-size:12px;color:var(--muted);margin-top:5px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{background:white;border:1px solid var(--border);border-radius:13px;padding:24px;box-shadow:0 4px 14px rgba(15,35,60,.04);transition:.2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 9px 22px rgba(15,35,60,.09)}
+.card-icon{width:48px;height:48px;border-radius:12px;background:var(--light-blue);display:grid;place-items:center;font-size:23px;margin-bottom:17px}
+.card h3{color:var(--navy);font-size:16px;margin-bottom:9px}.card p{color:var(--muted);font-size:13px;line-height:1.7;min-height:44px;margin-bottom:20px}
+.card-btn{display:inline-block;background:var(--blue);color:white;padding:11px 17px;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer}
+.page-message{font-size:13px;margin-top:15px;color:#dc3545}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,25,45,.48);backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center;padding:20px;z-index:100}
+.modal-overlay.show{display:flex}
+.modal{background:white;width:100%;max-width:620px;max-height:90vh;overflow-y:auto;border-radius:15px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:19px 23px;border-bottom:1px solid var(--border);position:sticky;top:0;background:white;z-index:2}
+.modal-header h2{color:var(--navy);font-size:18px}
+.close-modal{width:34px;height:34px;border:none;border-radius:8px;background:#edf2f7;color:#334155;font-size:21px;cursor:pointer}
+.modal-body{padding:23px}.modal-subtitle{color:var(--muted);font-size:13px;margin-bottom:20px;line-height:1.5}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:7px;color:#334155}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:7px;margin-bottom:16px;font-size:14px;background:white;color:#1e293b}
+textarea{min-height:90px;resize:vertical}
+.time-row{display:flex;gap:14px}.time-row>div{flex:1}
+.submit-btn{width:100%;padding:13px;border:none;border-radius:7px;background:var(--blue);color:white;font-size:14px;font-weight:bold;cursor:pointer}
+.submit-btn:disabled{opacity:.6;cursor:not-allowed}
+.message{font-size:13px;margin-top:12px;line-height:1.5}
+.holiday-message{display:none;margin-top:-7px;margin-bottom:16px;padding:11px 13px;border-radius:7px;font-size:12px;line-height:1.5}
+.holiday-message.show{display:block}
+.holiday-message.warning{background:#fffbeb;border:1px solid #fcd34d;color:#92400e}
+.holiday-message.info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af}
+.holiday-message.error{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+@media(max-width:850px){.sidebar{width:220px}.main-content{margin-left:220px}.content{padding:25px 20px}.topbar{padding:15px 20px}}
+@media(max-width:650px){.sidebar{position:relative;width:100%;height:auto;padding:15px}.brand{padding-bottom:15px}.menu-label{margin-top:18px}.nav-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar-bottom{margin-top:15px}.main-content{margin-left:0}.content{padding:20px 15px}.welcome{padding:24px 20px}.welcome h1{font-size:21px}.welcome-icon{font-size:42px}.cards{grid-template-columns:1fr}.time-row{flex-direction:column;gap:0}.topbar{padding:13px 15px}}
+</style>
+</head>
+
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">💻</div>
+    <div><h2>Computer Lab</h2><span>Reservation System</span></div>
+  </div>
+
+  <p class="menu-label">MAIN MENU</p>
+  <nav class="nav-menu">
+    <a href="dashboard.html" class="active"><span class="nav-icon">▦</span>Dashboard</a>
+    <a href="#" id="openReservation"><span class="nav-icon">📅</span>Lab Reservation</a>
+    <a href="#" id="openIssue"><span class="nav-icon">⚠</span>Report an Issue</a>
+    <a href="my-reservations.html"><span class="nav-icon">📋</span>My Reservations</a>
+    <a href="my-issues.html"><span class="nav-icon">🛠</span>My Issue Reports</a>
+    <a href="student-profile.html"><span class="nav-icon">👤</span>My Profile</a>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <div class="profile">
+      <div class="avatar" id="userAvatar">S</div>
+      <div class="profile-info">
+        <strong id="sidebarName">Loading...</strong>
+        <span>Student Account</span>
+      </div>
+    </div>
+    <button class="logout-btn" id="logoutButton">↪ &nbsp; Logout</button>
+  </div>
+</aside>
+
+<div class="main-content">
+<header class="topbar">
+  <div><h3>Student Dashboard</h3><small>Computer Laboratory Management</small></div>
+  <div style="display:flex;align-items:center;gap:20px">
+    <div class="notification-area">
+      <button class="notification-bell" type="button" id="notificationBell" aria-label="Open notifications" aria-expanded="false">
+        🔔 <span class="notification-count" id="notificationCount">0</span>
+      </button>
+      <div class="notification-panel" id="notificationPanel">
+        <div class="notification-header">
+          <h3>Notifications</h3>
+          <span style="font-size:11px;color:#718096" id="notificationTotal">0 notifications</span>
+        </div>
+        <div class="notification-actions">
+          <button type="button" id="markAllReadButton">✓ Mark All as Read</button>
+          <button type="button" id="clearAllButton">Clear All</button>
+        </div>
+        <div class="notification-list" id="notificationList">
+          <div class="notification-empty">Loading notifications...</div>
+        </div>
+        <p class="notification-message" id="notificationMessage"></p>
+      </div>
+    </div>
+    <div style="font-size:12px;color:#718096">Account Role: <strong>Student</strong></div>
+  </div>
+</header>
+
+<main class="content">
+  <section class="welcome">
+    <div>
+      <h1>Welcome, <span id="userName">Student</span>!</h1>
+      <p>Manage your computer laboratory activities in one place.<br>Choose a service below to continue.</p>
+    </div>
+    <div class="welcome-icon">🎓</div>
+  </section>
+
+  <section>
+    <div class="section-heading"><h2>Student Services</h2><p>Select a service to continue.</p></div>
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon">📅</div>
+        <h3>Lab Reservation</h3>
+        <p>Request a computer laboratory reservation for your academic activities.</p>
+        <button class="card-btn" type="button" id="reservationCardButton">Make Reservation →</button>
+      </div>
+      <div class="card">
+        <div class="card-icon">⚠️</div>
+        <h3>Report an Issue</h3>
+        <p>Submit a report about technical problems or equipment issues in the laboratory.</p>
+        <button class="card-btn" type="button" id="issueCardButton">Report Issue →</button>
+      </div>
+    </div>
+  </section>
+  <p class="page-message" id="pageMessage"></p>
+</main>
+<footer>© 2026 Computer Lab Reservation and Issue Reporting System</footer>
+</div>
+
+<div class="modal-overlay" id="reservationModal">
+<section class="modal" role="dialog" aria-modal="true" aria-labelledby="reservationModalTitle">
+  <div class="modal-header">
+    <h2 id="reservationModalTitle">New Lab Reservation</h2>
+    <button class="close-modal" type="button" data-close="reservationModal" aria-label="Close">×</button>
+  </div>
+  <div class="modal-body">
+    <p class="modal-subtitle">Complete the form below to reserve a computer laboratory.</p>
+    <form id="reservationForm">
+      <label for="reservationLaboratory">Select Laboratory</label>
+      <select id="reservationLaboratory" required>
+        <option value="">Choose a laboratory</option>
+        <option value="1">Computer Laboratory 1 (CL-01)</option>
+        <option value="2">Computer Laboratory 2 (CL-02)</option>
+        <option value="3">Computer Laboratory 3 (CL-03)</option>
+      </select>
+
+      <label for="reservationDate">Reservation Date</label>
+      <input type="date" id="reservationDate" required>
+
+      <div id="holidayMessage" class="holiday-message" role="status" aria-live="polite"></div>
+
+      <div class="time-row">
+        <div><label for="startTime">Start Time</label><input type="time" id="startTime" required></div>
+        <div><label for="endTime">End Time</label><input type="time" id="endTime" required></div>
+      </div>
+      <label for="reservationPurpose">Purpose of Reservation</label>
+      <textarea id="reservationPurpose" placeholder="Explain why you need to reserve the laboratory..." required></textarea>
+      <button class="submit-btn" type="submit" id="reservationSubmit" disabled>Submit Reservation</button>
+      <p class="message" id="reservationFormMessage" role="status"></p>
+    </form>
+  </div>
+</section>
+</div>
+
+<div class="modal-overlay" id="issueModal">
+<section class="modal" role="dialog" aria-modal="true" aria-labelledby="issueModalTitle">
+  <div class="modal-header">
+    <h2 id="issueModalTitle">Report an Issue</h2>
+    <button class="close-modal" type="button" data-close="issueModal" aria-label="Close">×</button>
+  </div>
+
+  <div class="modal-body">
+    <p class="modal-subtitle">Complete this form to report technical problems in the laboratory.</p>
+
+    <form id="issueForm">
+      <label for="issueLaboratory">Select Laboratory</label>
+      <select id="issueLaboratory" required>
+        <option value="">Choose a laboratory</option>
+        <option value="1">Computer Laboratory 1 (CL-01)</option>
+        <option value="2">Computer Laboratory 2 (CL-02)</option>
+        <option value="3">Computer Laboratory 3 (CL-03)</option>
+      </select>
+
+      <label for="issueComputerUnit">Select Computer Unit</label>
+      <select id="issueComputerUnit" required disabled>
+        <option value="">Select a laboratory first</option>
+      </select>
+
+      <label for="issuePriority">Priority Level</label>
+      <select id="issuePriority" required>
+        <option value="">Select priority level</option>
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+        <option value="critical">Critical</option>
+      </select>
+
+      <label for="issueTitle">Issue Title</label>
+      <input type="text" id="issueTitle" placeholder="Example: Computer is not working" maxlength="150" required>
+
+      <label for="issueDescription">Detailed Description</label>
+      <textarea id="issueDescription" placeholder="Describe the problem in detail..." required></textarea>
+
+      <button class="submit-btn" type="submit" id="issueSubmit">Submit Issue Report</button>
+      <p class="message" id="issueFormMessage" role="status"></p>
+    </form>
+  </div>
+</section>
+</div>
+
+<script>
+// ELEMENTS
+const reservationModal = document.getElementById("reservationModal");
+const issueModal = document.getElementById("issueModal");
+const reservationForm = document.getElementById("reservationForm");
+const issueForm = document.getElementById("issueForm");
+const reservationFormMessage = document.getElementById("reservationFormMessage");
+const issueFormMessage = document.getElementById("issueFormMessage");
+const reservationSubmit = document.getElementById("reservationSubmit");
+const issueSubmit = document.getElementById("issueSubmit");
+const reservationDate = document.getElementById("reservationDate");
+const holidayMessage = document.getElementById("holidayMessage");
+const issueLaboratory = document.getElementById("issueLaboratory");
+const issueComputerUnit = document.getElementById("issueComputerUnit");
+const issuePriority = document.getElementById("issuePriority");
+
+const notificationBell = document.getElementById("notificationBell");
+const notificationPanel = document.getElementById("notificationPanel");
+const notificationCount = document.getElementById("notificationCount");
+const notificationList = document.getElementById("notificationList");
+const notificationTotal = document.getElementById("notificationTotal");
+const notificationMessage = document.getElementById("notificationMessage");
+
+let notifications = [];
+let computerUnits = [];
+
+const holidayCache = {};
+
+let holidayCheckStatus = "unchecked";
+let holidayCheckRequestId = 0;
+let reservationIsSubmitting = false;
+
+// DATE MINIMUM
+const today = new Date();
+const localDate = new Date(
+  today.getTime() - today.getTimezoneOffset() * 60000
+).toISOString().split("T")[0];
+
+reservationDate.min = localDate;
+reservationSubmit.disabled = true;
+
+// PUBLIC HOLIDAY CHECKER
+function showHolidayMessage(text, type) {
+  holidayMessage.textContent = text;
+  holidayMessage.className = "holiday-message show " + type;
+}
+
+function clearHolidayMessage() {
+  holidayMessage.textContent = "";
+  holidayMessage.className = "holiday-message";
+}
+
+function clearReservationFormMessage() {
+  reservationFormMessage.textContent = "";
+  reservationFormMessage.style.color = "";
+}
+
+async function getPublicHolidays(year) {
+  if (!holidayCache[year]) {
+    holidayCache[year] = (async () => {
+      const response = await fetch(`/api/holidays/${year}`, {
+        credentials: "same-origin"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Unable to retrieve public holidays."
+        );
+      }
+
+      if (!Array.isArray(data.holidays)) {
+        throw new Error("Invalid holiday information received.");
+      }
+
+      return data.holidays;
+    })();
+  }
+
+  try {
+    return await holidayCache[year];
+  } catch (error) {
+    delete holidayCache[year];
+    throw error;
+  }
+}
+
+async function checkReservationHoliday() {
+  const selectedDate = reservationDate.value;
+  const requestId = ++holidayCheckRequestId;
+
+  clearReservationFormMessage();
+
+  if (!selectedDate) {
+    holidayCheckStatus = "unchecked";
+    reservationSubmit.disabled = true;
+    clearHolidayMessage();
+    return;
+  }
+
+  holidayCheckStatus = "checking";
+  reservationSubmit.disabled = true;
+
+  showHolidayMessage(
+    "Checking public holiday information...",
+    "info"
+  );
+
+  try {
+    const selectedYear = selectedDate.split("-")[0];
+    const holidays = await getPublicHolidays(selectedYear);
+
+    if (
+      requestId !== holidayCheckRequestId ||
+      reservationDate.value !== selectedDate
+    ) {
+      return;
+    }
+
+    const matchedHoliday = holidays.find(
+      holiday => holiday.date === selectedDate
+    );
+
+    if (matchedHoliday) {
+      holidayCheckStatus = "holiday";
+      reservationSubmit.disabled = true;
+
+      showHolidayMessage(
+        "PUBLIC HOLIDAY: " +
+        matchedHoliday.name +
+        ". Reservations are not allowed on public holidays.",
+        "warning"
+      );
+
+    } else {
+      holidayCheckStatus = "verified";
+      reservationSubmit.disabled = false;
+
+      showHolidayMessage(
+        "This date is not listed as a public holiday.",
+        "info"
+      );
+    }
+
+  } catch (error) {
+    console.error("Public holiday checking error:", error);
+
+    if (
+      requestId !== holidayCheckRequestId ||
+      reservationDate.value !== selectedDate
+    ) {
+      return;
+    }
+
+    holidayCheckStatus = "error";
+    reservationSubmit.disabled = true;
+
+    showHolidayMessage(
+      "Unable to verify public holidays right now. Please try again later. Reservations are disabled until holiday status can be confirmed.",
+      "error"
+    );
+  }
+}
+
+reservationDate.addEventListener("change", checkReservationHoliday);
+
+// MODALS
+function openModal(modal) {
+  modal.classList.add("show");
+  document.body.style.overflow = "hidden";
+}
+
+function closeModal(modal) {
+  modal.classList.remove("show");
+
+  if (
+    !reservationModal.classList.contains("show") &&
+    !issueModal.classList.contains("show")
+  ) {
+    document.body.style.overflow = "";
+  }
+}
+
+document.getElementById("openReservation").addEventListener("click", event => {
+  event.preventDefault();
+  openModal(reservationModal);
+});
+
+document.getElementById("reservationCardButton").addEventListener("click", () => {
+  openModal(reservationModal);
+});
+
+document.getElementById("openIssue").addEventListener("click", event => {
+  event.preventDefault();
+  openModal(issueModal);
+});
+
+document.getElementById("reservationCardButton").addEventListener("click", () => {
+  openModal(reservationModal);
+});
+
+document.getElementById("issueCardButton").addEventListener("click", () => {
+  openModal(issueModal);
+});
+
+document.querySelectorAll("[data-close]").forEach(button => {
+  button.addEventListener("click", () => {
+    closeModal(document.getElementById(button.dataset.close));
+  });
+});
+
+[reservationModal, issueModal].forEach(modal => {
+  modal.addEventListener("click", event => {
+    if (event.target === modal) closeModal(modal);
+  });
+});
+
+// LOAD USER
+async function loadUser() {
+  try {
+    const response = await fetch("/api/auth/me", {
+      credentials: "same-origin"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      window.location.replace("/login.html");
+      return false;
+    }
+
+    if (data.user.role === "admin") {
+      window.location.replace("/admin-dashboard.html");
+      return false;
+    }
+
+    if (data.user.role !== "student") {
+      document.getElementById("pageMessage").textContent =
+        "Student dashboard access is required for this account.";
+      return false;
+    }
+
+    document.getElementById("userName").textContent = data.user.name;
+    document.getElementById("sidebarName").textContent = data.user.name;
+    document.getElementById("userAvatar").textContent =
+      data.user.name.charAt(0).toUpperCase();
+
+    return true;
+
+  } catch (error) {
+    document.getElementById("pageMessage").textContent =
+      "Unable to load account information.";
+    return false;
+  }
+}
+
+// LOAD COMPUTER UNITS
+async function loadComputerUnits() {
+  issueComputerUnit.disabled = true;
+  issueComputerUnit.innerHTML =
+    '<option value="">Loading computer units...</option>';
+
+  try {
+    const response = await fetch("/api/computer-units", {
+      credentials: "same-origin"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to load computer units.");
+    }
+
+    computerUnits = data.units || [];
+    filterComputerUnits();
+
+  } catch (error) {
+    issueComputerUnit.innerHTML =
+      '<option value="">Unable to load computer units</option>';
+
+    issueFormMessage.textContent = error.message;
+    issueFormMessage.style.color = "red";
+  }
+}
+
+// FILTER COMPUTER UNITS
+function filterComputerUnits() {
+  const selectedLab = issueLaboratory.value;
+
+  issueComputerUnit.innerHTML =
+    '<option value="">Choose a computer unit</option>';
+
+  if (!selectedLab) {
+    issueComputerUnit.disabled = true;
+    issueComputerUnit.innerHTML =
+      '<option value="">Select a laboratory first</option>';
+    return;
+  }
+
+  const filteredUnits = computerUnits.filter(unit =>
+    String(unit.laboratory_id) === String(selectedLab)
+  );
+
+  if (filteredUnits.length === 0) {
+    issueComputerUnit.disabled = true;
+    issueComputerUnit.innerHTML =
+      '<option value="">No computer units registered in this laboratory</option>';
+    return;
+  }
+
+  filteredUnits.forEach(unit => {
+    const option = document.createElement("option");
+    option.value = unit.id;
+    option.textContent = `${unit.unit_name} (${unit.unit_code})`;
+    issueComputerUnit.appendChild(option);
+  });
+
+  issueComputerUnit.disabled = false;
+}
+
+issueLaboratory.addEventListener("change", filterComputerUnits);
+
+document.getElementById("openIssue").addEventListener("click", loadComputerUnits);
+document.getElementById("issueCardButton").addEventListener("click", loadComputerUnits);
+
+// NOTIFICATIONS
+function showNotificationMessage(message, isError = false) {
+  notificationMessage.textContent = message;
+  notificationMessage.style.color = isError ? "#dc3545" : "#2563a6";
+  notificationMessage.classList.add("show");
+
+  setTimeout(() => {
+    notificationMessage.classList.remove("show");
+  }, 3000);
+}
+
+function updateNotificationCount(unreadCount) {
+  notificationCount.textContent = unreadCount > 99 ? "99+" : unreadCount;
+  notificationCount.classList.toggle("show", unreadCount > 0);
+}
+
+function formatNotificationDate(dateValue) {
+  if (!dateValue) return "";
+
+  const date = new Date(dateValue.replace(" ", "T") + "Z");
+
+  return Number.isNaN(date.getTime())
+    ? dateValue
+    : date.toLocaleString();
+}
+
+async function loadNotifications() {
+  try {
+    const response = await fetch("/api/notifications", {
+      credentials: "same-origin"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to load notifications.");
+    }
+
+    notifications = data.notifications || [];
+
+    updateNotificationCount(Number(data.unreadCount) || 0);
+
+    notificationTotal.textContent =
+      notifications.length + " notifications";
+
+    renderNotifications();
+
+  } catch (error) {
+    notificationList.innerHTML = "";
+
+    const message = document.createElement("div");
+    message.className = "notification-empty";
+    message.textContent = error.message;
+
+    notificationList.appendChild(message);
+  }
+}
+
+function renderNotifications() {
+  notificationList.innerHTML = "";
+
+  if (notifications.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "notification-empty";
+    empty.textContent = "You have no notifications.";
+
+    notificationList.appendChild(empty);
+
+    notificationTotal.textContent = "0 notifications";
+    updateNotificationCount(0);
+    return;
+  }
+
+  notificationTotal.textContent =
+    notifications.length + " notifications";
+
+  notifications.forEach(notification => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "notification-item";
+
+    if (Number(notification.is_read) === 0) {
+      item.classList.add("unread");
+    }
+
+    const icon = document.createElement("div");
+    icon.className = "notification-icon";
+    icon.textContent =
+      notification.type === "reservation" ? "📅" : "🛠";
+
+    const details = document.createElement("div");
+    details.className = "notification-details";
+
+    const title = document.createElement("strong");
+    title.textContent = notification.title;
+
+    const message = document.createElement("p");
+    message.textContent = notification.message;
+
+    const date = document.createElement("small");
+    date.textContent = formatNotificationDate(notification.created_at);
+
+    details.append(title, message, date);
+    item.append(icon, details);
+
+    if (Number(notification.is_read) === 0) {
+      const dot = document.createElement("span");
+      dot.className = "unread-dot";
+      item.appendChild(dot);
+    }
+
+    item.addEventListener("click", () => openNotification(notification));
+
+    notificationList.appendChild(item);
+  });
+}
+
+async function openNotification(notification) {
+  try {
+    const response = await fetch(
+      "/api/notifications/" + notification.id + "/read",
+      {
+        method: "PATCH",
+        credentials: "same-origin"
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to open notification.");
+    }
+
+    const destination = notification.type === "reservation"
+      ? "/my-reservations.html"
+      : notification.type === "issue"
+        ? "/my-issues.html"
+        : null;
+
+    if (!destination) {
+      throw new Error("Invalid notification destination.");
+    }
+
+    window.location.href = destination;
+
+  } catch (error) {
+    showNotificationMessage(error.message, true);
+    await loadNotifications();
+  }
+}
+
+notificationBell.addEventListener("click", async event => {
+  event.stopPropagation();
+
+  const isOpen = notificationPanel.classList.toggle("show");
+
+  notificationBell.setAttribute("aria-expanded", isOpen);
+
+  if (isOpen) await loadNotifications();
+});
+
+notificationPanel.addEventListener("click", event => {
+  event.stopPropagation();
+});
+
+document.addEventListener("click", () => {
+  notificationPanel.classList.remove("show");
+  notificationBell.setAttribute("aria-expanded", "false");
+});
+
+// MARK ALL READ
+document.getElementById("markAllReadButton").addEventListener("click", async () => {
+  try {
+    const response = await fetch("/api/notifications/read-all", {
+      method: "PATCH",
+      credentials: "same-origin"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to mark notifications as read.");
+    }
+
+    await loadNotifications();
+    showNotificationMessage("All notifications marked as read.");
+
+  } catch (error) {
+    showNotificationMessage(error.message, true);
+  }
+});
+
+// CLEAR ALL
+document.getElementById("clearAllButton").addEventListener("click", async () => {
+  if (notifications.length === 0) {
+    showNotificationMessage("There are no notifications to clear.");
+    return;
+  }
+
+  if (!confirm("Are you sure you want to clear all notifications?")) return;
+
+  try {
+    const response = await fetch("/api/notifications", {
+      method: "DELETE",
+      credentials: "same-origin"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to clear notifications.");
+    }
+
+    await loadNotifications();
+    showNotificationMessage("All notifications cleared.");
+
+  } catch (error) {
+    showNotificationMessage(error.message, true);
+  }
+});
+
+// SUBMIT RESERVATION
+reservationForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (
+    holidayCheckStatus !== "verified" ||
+    reservationIsSubmitting
+  ) {
+    reservationSubmit.disabled = true;
+
+    if (holidayCheckStatus === "holiday") {
+      reservationFormMessage.textContent =
+        "Reservations are not allowed on public holidays.";
+    } else if (holidayCheckStatus === "error") {
+      reservationFormMessage.textContent =
+        "Unable to verify the public holiday status. Please try again later.";
+    } else {
+      reservationFormMessage.textContent =
+        "Please wait until the public holiday check is completed.";
+    }
+
+    reservationFormMessage.style.color = "red";
+    return;
+  }
+
+  const laboratory_id =
+    document.getElementById("reservationLaboratory").value;
+
+  const reservation_date = reservationDate.value;
+  const start_time = document.getElementById("startTime").value;
+  const end_time = document.getElementById("endTime").value;
+
+  const purpose =
+    document.getElementById("reservationPurpose").value.trim();
+
+  if (!reservation_date) {
+    reservationFormMessage.textContent =
+      "Please select a reservation date.";
+    reservationFormMessage.style.color = "red";
+    return;
+  }
+
+  if (start_time >= end_time) {
+    reservationFormMessage.textContent =
+      "End time must be later than start time.";
+    reservationFormMessage.style.color = "red";
+    return;
+  }
+
+  reservationIsSubmitting = true;
+  reservationSubmit.disabled = true;
+  reservationSubmit.textContent = "Submitting...";
+  clearReservationFormMessage();
+
+  try {
+    const response = await fetch("/api/reservations", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        laboratory_id,
+        reservation_date,
+        start_time,
+        end_time,
+        purpose
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Reservation failed.");
+    }
+
+    reservationFormMessage.textContent =
+      "SUCCESS! " + data.message;
+
+    reservationFormMessage.style.color = "green";
+
+    reservationForm.reset();
+
+    holidayCheckRequestId++;
+    holidayCheckStatus = "unchecked";
+
+    reservationSubmit.disabled = true;
+
+    clearHolidayMessage();
+
+    setTimeout(() => {
+      closeModal(reservationModal);
+      clearReservationFormMessage();
+    }, 1500);
+
+  } catch (error) {
+    reservationFormMessage.textContent = error.message;
+    reservationFormMessage.style.color = "red";
+
+  } finally {
+    reservationIsSubmitting = false;
+    reservationSubmit.textContent = "Submit Reservation";
+
+    reservationSubmit.disabled =
+      holidayCheckStatus !== "verified";
+  }
+});
+
+// SUBMIT ISSUE REPORT
+issueForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const laboratory_id = issueLaboratory.value;
+  const computer_unit_id = issueComputerUnit.value;
+  const priority_level = issuePriority.value;
+
+  const issue_title =
+    document.getElementById("issueTitle").value.trim();
+
+  const description =
+    document.getElementById("issueDescription").value.trim();
+
+  if (!computer_unit_id) {
+    issueFormMessage.textContent = "Please select a computer unit.";
+    issueFormMessage.style.color = "red";
+    return;
+  }
+
+  issueSubmit.disabled = true;
+  issueSubmit.textContent = "Submitting...";
+  issueFormMessage.textContent = "";
+
+  try {
+    const response = await fetch("/api/issues", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        laboratory_id,
+        computer_unit_id,
+        priority_level,
+        issue_title,
+        description
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to submit issue.");
+    }
+
+    issueFormMessage.textContent = "SUCCESS! " + data.message;
+    issueFormMessage.style.color = "green";
+
+    issueForm.reset();
+
+    issueComputerUnit.innerHTML =
+      '<option value="">Select a laboratory first</option>';
+
+    issueComputerUnit.disabled = true;
+
+    setTimeout(() => {
+      closeModal(issueModal);
+      issueFormMessage.textContent = "";
+    }, 1500);
+
+  } catch (error) {
+    issueFormMessage.textContent = error.message;
+    issueFormMessage.style.color = "red";
+
+  } finally {
+    issueSubmit.disabled = false;
+    issueSubmit.textContent = "Submit Issue Report";
+  }
+});
+
+// LOGOUT
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  try {
+    const response = await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin"
+    });
+
+    if (response.ok) {
+      window.location.replace("/login.html");
+    } else {
+      document.getElementById("pageMessage").textContent =
+        "Unable to logout. Please try again.";
+    }
+
+  } catch (error) {
+    document.getElementById("pageMessage").textContent =
+      "Server connection error.";
+  }
+});
+
+// ESCAPE KEY
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeModal(reservationModal);
+    closeModal(issueModal);
+
+    notificationPanel.classList.remove("show");
+    notificationBell.setAttribute("aria-expanded", "false");
+  }
+});
+
+// INITIALIZE
+async function initializeDashboard() {
+  const userLoaded = await loadUser();
+
+  if (!userLoaded) return;
+
+  await loadNotifications();
+}
+
+initializeDashboard();
+</script>
+</body>
+</html>

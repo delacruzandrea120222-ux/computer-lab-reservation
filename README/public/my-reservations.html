@@ -1,0 +1,662 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Reservations | Computer Lab System</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    :root {
+      --navy: #102d50;
+      --blue: #1d4e89;
+      --background: #f3f6fb;
+      --text: #24364b;
+      --muted: #718096;
+      --border: #e5ebf2;
+      --white: #ffffff;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--background);
+      color: var(--text);
+    }
+
+    header {
+      height: 75px;
+      background: var(--navy);
+      border-bottom: 1px solid var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 7%;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--white);
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      background: rgba(255,255,255,0.13);
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+    }
+
+    .brand h2 {
+      font-size: 17px;
+      color: var(--white);
+    }
+
+    .brand span {
+      display: block;
+      font-size: 11px;
+      color: #cbd5e1;
+      font-weight: normal;
+      margin-top: 2px;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 0;
+      transition: .2s;
+    }
+
+    nav a:hover {
+      color: #cbd5e1;
+      text-decoration: underline;
+    }
+
+    main {
+      max-width: 1050px;
+      margin: 40px auto;
+      padding: 0 22px;
+    }
+
+    .container {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 32px;
+      box-shadow: 0 5px 20px rgba(15, 35, 60, .05);
+    }
+
+    .page-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding-bottom: 25px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .heading-icon {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .heading-icon > div:first-child {
+      width: 50px;
+      height: 50px;
+      background: #eaf2fb;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+    }
+
+    h1 {
+      color: var(--navy);
+      font-size: 25px;
+      margin-bottom: 5px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    button {
+      padding: 11px 17px;
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    button:hover {
+      background: var(--navy);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 23px 0;
+      flex-wrap: wrap;
+    }
+
+    .summary-label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .summary-count {
+      background: #eaf2fb;
+      color: var(--blue);
+      border-radius: 20px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    #message {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 18px 0;
+      text-align: center;
+    }
+
+    .reservation-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--blue);
+      border-radius: 11px;
+      padding: 23px;
+      margin-bottom: 17px;
+      transition: .2s;
+    }
+
+    .reservation-card:hover {
+      box-shadow: 0 6px 18px rgba(15, 35, 60, .07);
+      transform: translateY(-2px);
+    }
+
+    .reservation-card h3 {
+      color: var(--navy);
+      font-size: 16px;
+      margin-bottom: 19px;
+    }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .detail-label {
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    .detail-value {
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .status-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .status-pending {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .status-approved {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status-rejected {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .status-cancelled {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .status-unknown {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 55px 20px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+    }
+
+    .empty-icon {
+      font-size: 40px;
+      margin-bottom: 15px;
+    }
+
+    .empty-state h3 {
+      color: var(--navy);
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+
+    .empty-state p {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        padding: 0 18px;
+      }
+
+      .brand h2 {
+        font-size: 14px;
+      }
+
+      main {
+        margin: 22px auto;
+        padding: 0 13px;
+      }
+
+      .container {
+        padding: 22px 17px;
+      }
+
+      .page-heading {
+        align-items: flex-start;
+      }
+
+      .page-heading button {
+        width: 100%;
+      }
+
+      h1 {
+        font-size: 21px;
+      }
+
+      .details-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">💻</div>
+      <div>
+        <h2>Computer Lab</h2>
+        <span>Reservation System</span>
+      </div>
+    </div>
+
+    <nav>
+      <a href="/dashboard.html">← Dashboard</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="container">
+
+      <div class="page-heading">
+        <div class="heading-icon">
+          <div>📋</div>
+          <div>
+            <h1>My Reservations</h1>
+            <p class="subtitle">
+              View and monitor your laboratory reservation requests.
+            </p>
+          </div>
+        </div>
+
+        <button type="button" id="refreshButton">
+          ↻ &nbsp; Refresh List
+        </button>
+      </div>
+
+      <div class="summary">
+        <span class="summary-label">
+          Reservation Overview
+        </span>
+
+        <span class="summary-count" id="reservationCount">
+          Loading...
+        </span>
+      </div>
+
+      <p id="message" role="status" aria-live="polite">
+        Loading your reservations...
+      </p>
+
+      <div id="reservationsList"></div>
+
+    </section>
+  </main>
+
+  <footer>
+    © 2026 Computer Lab Reservation and Issue Reporting System
+  </footer>
+
+  <script>
+    const message = document.getElementById("message");
+    const reservationsList = document.getElementById("reservationsList");
+    const refreshButton = document.getElementById("refreshButton");
+    const reservationCount = document.getElementById("reservationCount");
+
+    async function checkLogin() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+          window.location.replace("/login.html");
+          return false;
+        }
+
+        const data = await response.json();
+
+        if (data.user.role !== "student") {
+          window.location.replace(
+            data.user.role === "admin"
+              ? "/admin-dashboard.html"
+              : "/login.html"
+          );
+          return false;
+        }
+
+        return true;
+
+      } catch (error) {
+        message.textContent =
+          "Unable to verify your login. Please try again.";
+        message.style.color = "#dc3545";
+        return false;
+      }
+    }
+
+    function formatDate(dateString) {
+      const parts = dateString.split("-");
+
+      if (parts.length !== 3) return dateString;
+
+      const date = new Date(
+        Number(parts[0]),
+        Number(parts[1]) - 1,
+        Number(parts[2])
+      );
+
+      return date.toLocaleDateString("en-PH", {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+    }
+
+    function formatTime(timeString) {
+      const parts = timeString.split(":");
+
+      if (parts.length !== 2) return timeString;
+
+      const date = new Date();
+      date.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
+
+      return date.toLocaleTimeString("en-PH", {
+        hour: "numeric",
+        minute: "2-digit"
+      });
+    }
+
+    function addDetail(container, label, value) {
+      const wrapper = document.createElement("div");
+
+      const labelElement = document.createElement("div");
+      labelElement.className = "detail-label";
+      labelElement.textContent = label;
+
+      const valueElement = document.createElement("div");
+      valueElement.className = "detail-value";
+      valueElement.textContent = value ?? "Not specified";
+
+      wrapper.appendChild(labelElement);
+      wrapper.appendChild(valueElement);
+
+      container.appendChild(wrapper);
+    }
+
+    function showEmptyState() {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+
+      const icon = document.createElement("div");
+      icon.className = "empty-icon";
+      icon.textContent = "📅";
+
+      const title = document.createElement("h3");
+      title.textContent = "No Reservations Yet";
+
+      const description = document.createElement("p");
+      description.textContent =
+        "You have not submitted any laboratory reservations yet.";
+
+      empty.append(icon, title, description);
+      reservationsList.appendChild(empty);
+    }
+
+    async function loadReservations() {
+      refreshButton.disabled = true;
+      refreshButton.textContent = "Loading...";
+
+      message.textContent = "Loading your reservations...";
+      message.style.color = "#718096";
+
+      reservationsList.replaceChildren();
+
+      try {
+        const response = await fetch("/api/reservations/my", {
+          credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (response.status === 401) {
+          window.location.replace("/login.html");
+          return;
+        }
+
+        if (response.status === 403) {
+          window.location.replace("/admin-dashboard.html");
+          return;
+        }
+
+        if (!response.ok || !data.success) {
+          throw new Error(
+            data.message || "Unable to load reservations."
+          );
+        }
+
+        const reservations = data.reservations || [];
+
+        reservationCount.textContent =
+          reservations.length + " Reservation(s)";
+
+        if (reservations.length === 0) {
+          message.textContent = "";
+          showEmptyState();
+          return;
+        }
+
+        message.textContent =
+          "Showing all your submitted reservations.";
+
+        reservations.forEach(function(reservation) {
+          const card = document.createElement("div");
+          card.className = "reservation-card";
+
+          const title = document.createElement("h3");
+          title.textContent =
+            reservation.lab_name + " (" +
+            reservation.room_number + ")";
+
+          const details = document.createElement("div");
+          details.className = "details-grid";
+
+          addDetail(details, "Reservation ID", reservation.id);
+
+          addDetail(
+            details,
+            "Reservation Date",
+            formatDate(reservation.reservation_date)
+          );
+
+          addDetail(
+            details,
+            "Start Time",
+            formatTime(reservation.start_time)
+          );
+
+          addDetail(
+            details,
+            "End Time",
+            formatTime(reservation.end_time)
+          );
+
+          addDetail(
+            details,
+            "Purpose",
+            reservation.purpose
+          );
+
+          const statusRow = document.createElement("div");
+          statusRow.className = "status-row";
+
+          const statusLabel = document.createElement("span");
+          statusLabel.className = "status-label";
+          statusLabel.textContent = "Reservation Status:";
+
+          const statusBadge = document.createElement("span");
+
+          const status = String(
+            reservation.status || "pending"
+          ).toLowerCase();
+
+          const allowedStatuses = [
+            "pending",
+            "approved",
+            "rejected",
+            "cancelled"
+          ];
+
+          statusBadge.className =
+            "status " +
+            (allowedStatuses.includes(status)
+              ? "status-" + status
+              : "status-unknown");
+
+          statusBadge.textContent = status.replace("_", " ");
+
+          statusRow.append(statusLabel, statusBadge);
+          card.append(title, details, statusRow);
+
+          reservationsList.appendChild(card);
+        });
+
+      } catch (error) {
+        console.error("Reservation loading error:", error);
+
+        reservationCount.textContent = "Unavailable";
+
+        message.textContent =
+          "Unable to load reservations: " + error.message;
+
+        message.style.color = "#dc3545";
+
+      } finally {
+        refreshButton.disabled = false;
+        refreshButton.textContent = "↻  Refresh List";
+      }
+    }
+
+    refreshButton.addEventListener("click", loadReservations);
+
+    async function initializePage() {
+      const isLoggedIn = await checkLogin();
+
+      if (isLoggedIn) {
+        await loadReservations();
+      }
+    }
+
+    initializePage();
+  </script>
+
+</body>
+</html>

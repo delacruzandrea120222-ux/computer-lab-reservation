@@ -1,0 +1,523 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab Reservation</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    body {
+      background: #f4f7fb;
+      color: #24364b;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 850px;
+      margin: 0 auto;
+      background: white;
+      padding: 25px 30px;
+      border-radius: 13px;
+      box-shadow: 0 4px 18px rgba(15, 35, 60, .06);
+    }
+
+    .heading {
+      margin-bottom: 20px;
+    }
+
+    .heading h1 {
+      color: #123b68;
+      font-size: 25px;
+      margin-bottom: 5px;
+    }
+
+    .heading p {
+      color: #718096;
+      font-size: 13px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 18px;
+    }
+
+    .form-group {
+      min-width: 0;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #34465d;
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      display: block;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d7e0eb;
+      border-radius: 7px;
+      background: #fff;
+      color: #24364b;
+      font-size: 13px;
+      outline: none;
+      transition: .2s;
+    }
+
+    input, select {
+      height: 42px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #2563a6;
+      box-shadow: 0 0 0 3px rgba(37, 99, 166, .10);
+    }
+
+    textarea {
+      height: 75px;
+      min-height: 75px;
+      resize: vertical;
+    }
+
+    .time-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .holiday-message {
+      display: none;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .holiday-message.show {
+      display: block;
+    }
+
+    .holiday-message.warning {
+      color: #92400e;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+    }
+
+    .holiday-message.info {
+      color: #1e40af;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+    }
+
+    .holiday-message.error {
+      color: #991b1b;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+    }
+
+    .submit-btn {
+      width: 100%;
+      min-height: 44px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(120deg, #123b68, #2563a6);
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .submit-btn:hover {
+      background: #0e2d50;
+      transform: translateY(-1px);
+      box-shadow: 0 5px 13px rgba(18, 59, 104, .18);
+    }
+
+    .submit-btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    #message {
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: center;
+      margin-top: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .form-note {
+      color: #8795a8;
+      font-size: 11px;
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    @media (max-width: 550px) {
+      body {
+        padding: 10px;
+      }
+
+      .container {
+        padding: 20px 16px;
+      }
+
+      .heading h1 {
+        font-size: 21px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+        gap: 13px;
+      }
+
+      .form-group.full {
+        grid-column: auto;
+      }
+
+      .time-row {
+        gap: 9px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+
+    <div class="heading">
+      <h1>New Lab Reservation</h1>
+      <p>Complete the information below to reserve a computer laboratory.</p>
+    </div>
+
+    <form id="reservationForm">
+
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label for="laboratory">Select Laboratory</label>
+          <select id="laboratory" required>
+            <option value="">Choose a laboratory</option>
+            <option value="1">Computer Laboratory 1 (CL-01)</option>
+            <option value="2">Computer Laboratory 2 (CL-02)</option>
+            <option value="3">Computer Laboratory 3 (CL-03)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="reservationDate">Reservation Date</label>
+          <input type="date" id="reservationDate" required>
+
+          <div
+            id="holidayMessage"
+            class="holiday-message"
+            role="status"
+            aria-live="polite"
+          ></div>
+        </div>
+
+        <div class="form-group full">
+          <label>Reservation Schedule</label>
+
+          <div class="time-row">
+            <div>
+              <input type="time" id="startTime" aria-label="Start Time" required>
+            </div>
+
+            <div>
+              <input type="time" id="endTime" aria-label="End Time" required>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group full">
+          <label for="purpose">Purpose of Reservation</label>
+          <textarea
+            id="purpose"
+            placeholder="Explain why you need to reserve the laboratory..."
+            required
+          ></textarea>
+        </div>
+
+        <div class="form-group full">
+          <button type="submit" class="submit-btn" id="submitButton">
+            Submit Reservation
+          </button>
+        </div>
+
+      </div>
+
+    </form>
+
+    <p id="message" role="status" aria-live="polite"></p>
+
+    <p class="form-note">
+      Please review your reservation details before submitting.
+    </p>
+
+  </main>
+
+  <script>
+    const reservationForm = document.getElementById("reservationForm");
+    const message = document.getElementById("message");
+    const submitButton = document.getElementById("submitButton");
+    const dateInput = document.getElementById("reservationDate");
+    const holidayMessage = document.getElementById("holidayMessage");
+
+    // CACHE HOLIDAY DATA BY YEAR
+    const holidayCache = {};
+
+    // Prevent selecting past dates
+    const today = new Date();
+
+    const localDate = new Date(
+      today.getTime() - today.getTimezoneOffset() * 60000
+    ).toISOString().split("T")[0];
+
+    dateInput.min = localDate;
+
+    // DISPLAY HOLIDAY MESSAGE
+    function showHolidayMessage(text, type) {
+      holidayMessage.textContent = text;
+      holidayMessage.className = "holiday-message show " + type;
+    }
+
+    // GET HOLIDAYS FROM BACKEND API
+    async function getHolidays(year) {
+      if (!holidayCache[year]) {
+        holidayCache[year] = (async () => {
+          const response = await fetch(
+            `/api/holidays/${year}`,
+            {
+              credentials: "same-origin"
+            }
+          );
+
+          const data = await response.json();
+
+          if (!response.ok || !data.success) {
+            throw new Error(
+              data.message || "Unable to retrieve holidays."
+            );
+          }
+
+          if (!Array.isArray(data.holidays)) {
+            throw new Error("Invalid holiday data received.");
+          }
+
+          return data.holidays;
+        })();
+      }
+
+      return holidayCache[year];
+    }
+
+    // CHECK SELECTED RESERVATION DATE
+    async function checkSelectedDateHoliday() {
+      const selectedDate = dateInput.value;
+
+      if (!selectedDate) {
+        holidayMessage.textContent = "";
+        holidayMessage.className = "holiday-message";
+        return;
+      }
+
+      const selectedYear = selectedDate.split("-")[0];
+
+      showHolidayMessage(
+        "Checking public holiday information...",
+        "info"
+      );
+
+      try {
+        const holidays = await getHolidays(selectedYear);
+
+        // Ignore outdated results if the user changed the date
+        if (dateInput.value !== selectedDate) {
+          return;
+        }
+
+        const matchedHoliday = holidays.find(
+          holiday => holiday.date === selectedDate
+        );
+
+        if (matchedHoliday) {
+          showHolidayMessage(
+            "PUBLIC HOLIDAY: " +
+            matchedHoliday.name +
+            ". Please verify your reservation schedule before submitting.",
+            "warning"
+          );
+        } else {
+          showHolidayMessage(
+            "This date is not listed as a public holiday.",
+            "info"
+          );
+        }
+
+      } catch (error) {
+        console.error("Holiday checking error:", error);
+
+        if (dateInput.value !== selectedDate) {
+          return;
+        }
+
+        showHolidayMessage(
+          "Unable to check public holidays right now. You may still submit your reservation.",
+          "error"
+        );
+      }
+    }
+
+    // CHECK HOLIDAY WHEN DATE CHANGES
+    dateInput.addEventListener(
+      "change",
+      checkSelectedDateHoliday
+    );
+
+    // Check login
+    async function checkLogin() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+          window.location.replace("/login.html");
+          return false;
+        }
+
+        const data = await response.json();
+
+        if (data.user.role !== "student") {
+          message.textContent = "Student account access is required.";
+          message.style.color = "#dc3545";
+          return false;
+        }
+
+        return true;
+
+      } catch (error) {
+        message.textContent =
+          "Unable to verify your login. Please try again.";
+
+        message.style.color = "#dc3545";
+        return false;
+      }
+    }
+
+    // Submit reservation
+    reservationForm.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const isLoggedIn = await checkLogin();
+
+      if (!isLoggedIn) {
+        return;
+      }
+
+      const laboratory_id =
+        document.getElementById("laboratory").value;
+
+      const reservation_date = dateInput.value;
+
+      const start_time =
+        document.getElementById("startTime").value;
+
+      const end_time =
+        document.getElementById("endTime").value;
+
+      const purpose =
+        document.getElementById("purpose").value.trim();
+
+      if (start_time >= end_time) {
+        message.textContent =
+          "End time must be later than start time.";
+
+        message.style.color = "#dc3545";
+        return;
+      }
+
+      submitButton.disabled = true;
+      submitButton.textContent = "Submitting...";
+
+      message.textContent =
+        "Please wait. Saving your reservation...";
+
+      message.style.color = "#2563a6";
+
+      try {
+        const response = await fetch("/api/reservations", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            laboratory_id,
+            reservation_date,
+            start_time,
+            end_time,
+            purpose
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(
+            data.message || "Reservation failed."
+          );
+        }
+
+        message.textContent =
+          "SUCCESS! " + data.message +
+          " Reservation ID: " + data.reservation.id;
+
+        message.style.color = "#15803d";
+
+        reservationForm.reset();
+
+        holidayMessage.textContent = "";
+        holidayMessage.className = "holiday-message";
+
+      } catch (error) {
+        console.error("Reservation error:", error);
+
+        message.textContent =
+          "Reservation failed: " + error.message;
+
+        message.style.color = "#dc3545";
+
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Submit Reservation";
+      }
+    });
+
+    // Verify login when page opens
+    checkLogin();
+  </script>
+
+</body>
+</html>
