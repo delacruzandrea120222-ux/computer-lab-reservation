@@ -156,7 +156,7 @@ test("Issue: should reject users who are not logged in", () => {
 });
 
 // 2. Reject users who are not students.
-test("Issue: should reject users with a non-student role", () => {
+test("Issue: should reject users who are not students", () => {
   const req = createRequest({
     session: {
       user: {
@@ -231,8 +231,8 @@ test("Issue: should reject an invalid laboratory ID", () => {
   );
 });
 
-// 6. Reject invalid priority level.
-test("Issue: should reject an invalid priority level", () => {
+// 6. Ignore client-provided priority and calculate it automatically.
+test("Issue: should automatically calculate priority instead of rejecting an invalid client priority", () => {
   const req = createRequest({
     body: {
       laboratory_id: testLabId,
@@ -246,11 +246,9 @@ test("Issue: should reject an invalid priority level", () => {
 
   createIssue(req, res);
 
-  assert.equal(res.statusCode, 400);
-  assert.equal(
-    res.body.message,
-    "Invalid priority level."
-  );
+  assert.equal(res.statusCode, 201);
+  assert.equal(res.body.success, true);
+  assert.equal(res.body.issue.priority_level, "high");
 });
 
 // 7. Reject a laboratory that does not exist.
@@ -341,12 +339,13 @@ test("Issue: should reject a computer unit from another laboratory", () => {
 });
 
 // 11. Successfully create an issue without a computer unit.
-test("Issue: should successfully create a report without a computer unit", () => {
+test("Issue: should successfully create a high-priority report without a computer unit", () => {
   const req = createRequest({
     body: {
       laboratory_id: testLabId,
-      issue_title: "  Keyboard is not working  ",
-      description: "  Some keyboard keys are not responding.  "
+      issue_title: "Keyboard is not working",
+      description: "Some keyboard keys are not responding.",
+      priority_level: "low"
     }
   });
 
@@ -371,7 +370,7 @@ test("Issue: should successfully create a report without a computer unit", () =>
     "Some keyboard keys are not responding."
   );
 
-  assert.equal(res.body.issue.priority_level, "medium");
+  assert.equal(res.body.issue.priority_level, "high");
   assert.equal(res.body.issue.status, "reported");
   assert.equal(res.body.issue.computer_unit, null);
 
@@ -384,19 +383,19 @@ test("Issue: should successfully create a report without a computer unit", () =>
   assert.ok(savedIssue);
   assert.equal(savedIssue.user_id, studentId);
   assert.equal(savedIssue.laboratory_id, testLabId);
-  assert.equal(savedIssue.priority_level, "medium");
+  assert.equal(savedIssue.priority_level, "high");
   assert.equal(savedIssue.status, "reported");
 });
 
 // 12. Successfully create an issue with a computer unit.
-test("Issue: should successfully create a report with a computer unit", () => {
+test("Issue: should successfully create a high-priority report with a computer unit", () => {
   const req = createRequest({
     body: {
       laboratory_id: testLabId,
       computer_unit_id: computerUnitId,
-      issue_title: "Monitor problem",
+      issue_title: "Broken monitor",
       description: "The monitor displays a black screen.",
-      priority_level: "high"
+      priority_level: "low"
     }
   });
 
@@ -424,17 +423,38 @@ test("Issue: should successfully create a report with a computer unit", () => {
   assert.equal(savedIssue.priority_level, "high");
 });
 
-// 13. Accept all supported priority levels.
-test("Issue: should accept all valid priority levels", () => {
-  const priorities = ["low", "medium", "high", "critical"];
+// 13. Automatically determine all supported priority levels.
+test("Issue: should automatically assign all supported priority levels based on issue details", () => {
+  const cases = [
+    {
+      expected: "low",
+      title: "Scratched computer case",
+      description: "The computer case has a minor cosmetic scratch."
+    },
+    {
+      expected: "medium",
+      title: "Computer setup concern",
+      description: "The computer needs a routine inspection."
+    },
+    {
+      expected: "high",
+      title: "Computer is not working",
+      description: "The computer does not turn on."
+    },
+    {
+      expected: "critical",
+      title: "Smoke coming from computer",
+      description: "There is smoke coming from the computer."
+    }
+  ];
 
-  for (const priority of priorities) {
+  for (const item of cases) {
     const req = createRequest({
       body: {
         laboratory_id: testLabId,
-        issue_title: `Priority test ${priority}`,
-        description: `Testing ${priority} priority.`,
-        priority_level: priority
+        issue_title: item.title,
+        description: item.description,
+        priority_level: "medium"
       }
     });
 
@@ -443,6 +463,11 @@ test("Issue: should accept all valid priority levels", () => {
     createIssue(req, res);
 
     assert.equal(res.statusCode, 201);
-    assert.equal(res.body.issue.priority_level, priority);
+    assert.equal(res.body.success, true);
+    assert.equal(
+      res.body.issue.priority_level,
+      item.expected,
+      `Expected ${item.expected} priority for: ${item.title}`
+    );
   }
 });

@@ -3,23 +3,31 @@ import express from "express";
 
 import {
   createReservation,
+  checkReservationAvailability,
   getMyReservations,
   getAllReservations,
-  updateReservationStatus
+  updateReservationStatus,
+  rescheduleReservation
 } from "../controllers/reservationController.js";
 
 const router = express.Router();
 
-// Student: Submit a new reservation
+// STUDENT: Check reservation schedule availability
+router.get("/availability", checkReservationAvailability);
+
+// STUDENT: Submit a new reservation
 router.post("/", createReservation);
 
-// Student: Get own reservations
+// STUDENT: View own reservations
 router.get("/my", getMyReservations);
 
-// Admin: Get all student reservations
+// ADMIN: View all reservations
 router.get("/all", getAllReservations);
 
-// Admin: Approve or reject a reservation
+// ADMIN: Approve or reject a reservation
 router.patch("/:id/status", updateReservationStatus);
+
+// ADMIN: Reschedule an existing reservation
+router.patch("/:id/reschedule", rescheduleReservation);
 
 export default router;

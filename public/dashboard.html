@@ -80,6 +80,13 @@ textarea{min-height:90px;resize:vertical}
 .holiday-message.warning{background:#fffbeb;border:1px solid #fcd34d;color:#92400e}
 .holiday-message.info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af}
 .holiday-message.error{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.priority-preview{padding:12px 14px;border-radius:8px;margin-top:-5px;margin-bottom:17px;background:#f1f5f9;border:1px solid #e2e8f0}
+.priority-preview strong{display:block;font-size:13px;margin-bottom:5px}
+.priority-preview p{font-size:12px;line-height:1.5;color:#64748b}
+.priority-preview.low{background:#f0fdf4;border-color:#bbf7d0}
+.priority-preview.medium{background:#f1f5f9;border-color:#cbd5e1}
+.priority-preview.high{background:#fffbeb;border-color:#fcd34d}
+.priority-preview.critical{background:#fef2f2;border-color:#fecaca}
 @media(max-width:850px){.sidebar{width:220px}.main-content{margin-left:220px}.content{padding:25px 20px}.topbar{padding:15px 20px}}
 @media(max-width:650px){.sidebar{position:relative;width:100%;height:auto;padding:15px}.brand{padding-bottom:15px}.menu-label{margin-top:18px}.nav-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar-bottom{margin-top:15px}.main-content{margin-left:0}.content{padding:20px 15px}.welcome{padding:24px 20px}.welcome h1{font-size:21px}.welcome-icon{font-size:42px}.cards{grid-template-columns:1fr}.time-row{flex-direction:column;gap:0}.topbar{padding:13px 15px}}
 </style>
@@ -231,14 +238,12 @@ textarea{min-height:90px;resize:vertical}
         <option value="">Select a laboratory first</option>
       </select>
 
-      <label for="issuePriority">Priority Level</label>
-      <select id="issuePriority" required>
-        <option value="">Select priority level</option>
-        <option value="low">Low</option>
-        <option value="medium" selected>Medium</option>
-        <option value="high">High</option>
-        <option value="critical">Critical</option>
-      </select>
+      <label>Automatically Detected Priority</label>
+      <input type="hidden" id="issuePriority" value="medium">
+      <div class="priority-preview medium" id="priorityPreview">
+        <strong id="priorityLabel">Medium Priority</strong>
+        <p id="priorityExplanation">The system will automatically determine the priority based on your issue title and description.</p>
+      </div>
 
       <label for="issueTitle">Issue Title</label>
       <input type="text" id="issueTitle" placeholder="Example: Computer is not working" maxlength="150" required>
@@ -268,6 +273,9 @@ const holidayMessage = document.getElementById("holidayMessage");
 const issueLaboratory = document.getElementById("issueLaboratory");
 const issueComputerUnit = document.getElementById("issueComputerUnit");
 const issuePriority = document.getElementById("issuePriority");
+const priorityPreview = document.getElementById("priorityPreview");
+const priorityLabel = document.getElementById("priorityLabel");
+const priorityExplanation = document.getElementById("priorityExplanation");
 
 const notificationBell = document.getElementById("notificationBell");
 const notificationPanel = document.getElementById("notificationPanel");
@@ -278,19 +286,88 @@ const notificationMessage = document.getElementById("notificationMessage");
 
 let notifications = [];
 let computerUnits = [];
-
 const holidayCache = {};
-
 let holidayCheckStatus = "unchecked";
 let holidayCheckRequestId = 0;
 let reservationIsSubmitting = false;
 
+// AUTOMATIC ISSUE PRIORITY DETECTION
+function detectIssuePriority() {
+  const title = document.getElementById("issueTitle").value.toLowerCase();
+  const description = document.getElementById("issueDescription").value.toLowerCase();
+  const issueText = `${title} ${description}`;
+
+  const criticalKeywords = [
+    "fire",
+    "smoke",
+    "burning smell",
+    "electric shock",
+    "sparks",
+    "exposed wire",
+    "exposed wires",
+    "electrical hazard",
+    "short circuit",
+    "overheating",
+    "burning",
+    "electricity leak"
+  ];
+
+  const highKeywords = [
+    "exam",
+    "examination",
+    "final exam",
+    "midterm",
+    "practical exam",
+    "quiz",
+    "assessment",
+    "test",
+    "urgent",
+    "class activity",
+    "laboratory activity",
+    "thesis defense",
+    "presentation"
+  ];
+
+  const lowKeywords = [
+    "slightly difficult",
+    "minor issue",
+    "cosmetic",
+    "loose mouse",
+    "loose keyboard",
+    "scratched",
+    "small issue",
+    "slightly damaged"
+  ];
+
+  let priority = "medium";
+  let explanation = "Standard technical issue. The report will be handled with normal priority.";
+
+  if (criticalKeywords.some(keyword => issueText.includes(keyword))) {
+    priority = "critical";
+    explanation = "Possible safety or electrical hazard detected. This issue requires immediate attention.";
+
+  } else if (highKeywords.some(keyword => issueText.includes(keyword))) {
+    priority = "high";
+    explanation = "Exam-related or urgent academic activity detected. This issue should be prioritized.";
+
+  } else if (lowKeywords.some(keyword => issueText.includes(keyword))) {
+    priority = "low";
+    explanation = "Minor equipment or usability issue detected. This can be handled during regular maintenance.";
+  }
+
+  issuePriority.value = priority;
+  priorityLabel.textContent = priority.charAt(0).toUpperCase() + priority.slice(1) + " Priority";
+  priorityExplanation.textContent = explanation;
+
+  priorityPreview.className = "priority-preview " + priority;
+}
+
+document.getElementById("issueTitle").addEventListener("input", detectIssuePriority);
+document.getElementById("issueDescription").addEventListener("input", detectIssuePriority);
+
 // DATE MINIMUM
 const today = new Date();
-const localDate = new Date(
-  today.getTime() - today.getTimezoneOffset() * 60000
-).toISOString().split("T")[0];
-
+const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split("T")[0];
 reservationDate.min = localDate;
 reservationSubmit.disabled = true;
 
@@ -320,9 +397,7 @@ async function getPublicHolidays(year) {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(
-          data.message || "Unable to retrieve public holidays."
-        );
+        throw new Error(data.message || "Unable to retrieve public holidays.");
       }
 
       if (!Array.isArray(data.holidays)) {
@@ -356,65 +431,33 @@ async function checkReservationHoliday() {
 
   holidayCheckStatus = "checking";
   reservationSubmit.disabled = true;
-
-  showHolidayMessage(
-    "Checking public holiday information...",
-    "info"
-  );
+  showHolidayMessage("Checking public holiday information...", "info");
 
   try {
     const selectedYear = selectedDate.split("-")[0];
     const holidays = await getPublicHolidays(selectedYear);
 
-    if (
-      requestId !== holidayCheckRequestId ||
-      reservationDate.value !== selectedDate
-    ) {
-      return;
-    }
+    if (requestId !== holidayCheckRequestId || reservationDate.value !== selectedDate) return;
 
-    const matchedHoliday = holidays.find(
-      holiday => holiday.date === selectedDate
-    );
+    const matchedHoliday = holidays.find(holiday => holiday.date === selectedDate);
 
     if (matchedHoliday) {
       holidayCheckStatus = "holiday";
       reservationSubmit.disabled = true;
-
-      showHolidayMessage(
-        "PUBLIC HOLIDAY: " +
-        matchedHoliday.name +
-        ". Reservations are not allowed on public holidays.",
-        "warning"
-      );
-
+      showHolidayMessage("PUBLIC HOLIDAY: " + matchedHoliday.name + ". Reservations are not allowed on public holidays.", "warning");
     } else {
       holidayCheckStatus = "verified";
       reservationSubmit.disabled = false;
-
-      showHolidayMessage(
-        "This date is not listed as a public holiday.",
-        "info"
-      );
+      showHolidayMessage("This date is not listed as a public holiday.", "info");
     }
-
   } catch (error) {
     console.error("Public holiday checking error:", error);
 
-    if (
-      requestId !== holidayCheckRequestId ||
-      reservationDate.value !== selectedDate
-    ) {
-      return;
-    }
+    if (requestId !== holidayCheckRequestId || reservationDate.value !== selectedDate) return;
 
     holidayCheckStatus = "error";
     reservationSubmit.disabled = true;
-
-    showHolidayMessage(
-      "Unable to verify public holidays right now. Please try again later. Reservations are disabled until holiday status can be confirmed.",
-      "error"
-    );
+    showHolidayMessage("Unable to verify public holidays right now. Please try again later. Reservations are disabled until holiday status can be confirmed.", "error");
   }
 }
 
@@ -429,10 +472,7 @@ function openModal(modal) {
 function closeModal(modal) {
   modal.classList.remove("show");
 
-  if (
-    !reservationModal.classList.contains("show") &&
-    !issueModal.classList.contains("show")
-  ) {
+  if (!reservationModal.classList.contains("show") && !issueModal.classList.contains("show")) {
     document.body.style.overflow = "";
   }
 }
@@ -449,20 +489,16 @@ document.getElementById("reservationCardButton").addEventListener("click", () =>
 document.getElementById("openIssue").addEventListener("click", event => {
   event.preventDefault();
   openModal(issueModal);
-});
-
-document.getElementById("reservationCardButton").addEventListener("click", () => {
-  openModal(reservationModal);
+  loadComputerUnits();
 });
 
 document.getElementById("issueCardButton").addEventListener("click", () => {
   openModal(issueModal);
+  loadComputerUnits();
 });
 
 document.querySelectorAll("[data-close]").forEach(button => {
-  button.addEventListener("click", () => {
-    closeModal(document.getElementById(button.dataset.close));
-  });
+  button.addEventListener("click", () => closeModal(document.getElementById(button.dataset.close)));
 });
 
 [reservationModal, issueModal].forEach(modal => {
@@ -474,10 +510,7 @@ document.querySelectorAll("[data-close]").forEach(button => {
 // LOAD USER
 async function loadUser() {
   try {
-    const response = await fetch("/api/auth/me", {
-      credentials: "same-origin"
-    });
-
+    const response = await fetch("/api/auth/me", { credentials: "same-origin" });
     const data = await response.json();
 
     if (!response.ok || !data.success) {
@@ -491,21 +524,17 @@ async function loadUser() {
     }
 
     if (data.user.role !== "student") {
-      document.getElementById("pageMessage").textContent =
-        "Student dashboard access is required for this account.";
+      document.getElementById("pageMessage").textContent = "Student dashboard access is required for this account.";
       return false;
     }
 
     document.getElementById("userName").textContent = data.user.name;
     document.getElementById("sidebarName").textContent = data.user.name;
-    document.getElementById("userAvatar").textContent =
-      data.user.name.charAt(0).toUpperCase();
+    document.getElementById("userAvatar").textContent = data.user.name.charAt(0).toUpperCase();
 
     return true;
-
   } catch (error) {
-    document.getElementById("pageMessage").textContent =
-      "Unable to load account information.";
+    document.getElementById("pageMessage").textContent = "Unable to load account information.";
     return false;
   }
 }
@@ -513,14 +542,10 @@ async function loadUser() {
 // LOAD COMPUTER UNITS
 async function loadComputerUnits() {
   issueComputerUnit.disabled = true;
-  issueComputerUnit.innerHTML =
-    '<option value="">Loading computer units...</option>';
+  issueComputerUnit.innerHTML = '<option value="">Loading computer units...</option>';
 
   try {
-    const response = await fetch("/api/computer-units", {
-      credentials: "same-origin"
-    });
-
+    const response = await fetch("/api/computer-units", { credentials: "same-origin" });
     const data = await response.json();
 
     if (!response.ok || !data.success) {
@@ -529,11 +554,8 @@ async function loadComputerUnits() {
 
     computerUnits = data.units || [];
     filterComputerUnits();
-
   } catch (error) {
-    issueComputerUnit.innerHTML =
-      '<option value="">Unable to load computer units</option>';
-
+    issueComputerUnit.innerHTML = '<option value="">Unable to load computer units</option>';
     issueFormMessage.textContent = error.message;
     issueFormMessage.style.color = "red";
   }
@@ -542,25 +564,19 @@ async function loadComputerUnits() {
 // FILTER COMPUTER UNITS
 function filterComputerUnits() {
   const selectedLab = issueLaboratory.value;
-
-  issueComputerUnit.innerHTML =
-    '<option value="">Choose a computer unit</option>';
+  issueComputerUnit.innerHTML = '<option value="">Choose a computer unit</option>';
 
   if (!selectedLab) {
     issueComputerUnit.disabled = true;
-    issueComputerUnit.innerHTML =
-      '<option value="">Select a laboratory first</option>';
+    issueComputerUnit.innerHTML = '<option value="">Select a laboratory first</option>';
     return;
   }
 
-  const filteredUnits = computerUnits.filter(unit =>
-    String(unit.laboratory_id) === String(selectedLab)
-  );
+  const filteredUnits = computerUnits.filter(unit => String(unit.laboratory_id) === String(selectedLab));
 
   if (filteredUnits.length === 0) {
     issueComputerUnit.disabled = true;
-    issueComputerUnit.innerHTML =
-      '<option value="">No computer units registered in this laboratory</option>';
+    issueComputerUnit.innerHTML = '<option value="">No computer units registered in this laboratory</option>';
     return;
   }
 
@@ -576,18 +592,12 @@ function filterComputerUnits() {
 
 issueLaboratory.addEventListener("change", filterComputerUnits);
 
-document.getElementById("openIssue").addEventListener("click", loadComputerUnits);
-document.getElementById("issueCardButton").addEventListener("click", loadComputerUnits);
-
 // NOTIFICATIONS
 function showNotificationMessage(message, isError = false) {
   notificationMessage.textContent = message;
   notificationMessage.style.color = isError ? "#dc3545" : "#2563a6";
   notificationMessage.classList.add("show");
-
-  setTimeout(() => {
-    notificationMessage.classList.remove("show");
-  }, 3000);
+  setTimeout(() => notificationMessage.classList.remove("show"), 3000);
 }
 
 function updateNotificationCount(unreadCount) {
@@ -597,20 +607,13 @@ function updateNotificationCount(unreadCount) {
 
 function formatNotificationDate(dateValue) {
   if (!dateValue) return "";
-
   const date = new Date(dateValue.replace(" ", "T") + "Z");
-
-  return Number.isNaN(date.getTime())
-    ? dateValue
-    : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? dateValue : date.toLocaleString();
 }
 
 async function loadNotifications() {
   try {
-    const response = await fetch("/api/notifications", {
-      credentials: "same-origin"
-    });
-
+    const response = await fetch("/api/notifications", { credentials: "same-origin" });
     const data = await response.json();
 
     if (!response.ok || !data.success) {
@@ -618,21 +621,14 @@ async function loadNotifications() {
     }
 
     notifications = data.notifications || [];
-
     updateNotificationCount(Number(data.unreadCount) || 0);
-
-    notificationTotal.textContent =
-      notifications.length + " notifications";
-
+    notificationTotal.textContent = notifications.length + " notifications";
     renderNotifications();
-
   } catch (error) {
     notificationList.innerHTML = "";
-
     const message = document.createElement("div");
     message.className = "notification-empty";
     message.textContent = error.message;
-
     notificationList.appendChild(message);
   }
 }
@@ -644,30 +640,24 @@ function renderNotifications() {
     const empty = document.createElement("div");
     empty.className = "notification-empty";
     empty.textContent = "You have no notifications.";
-
     notificationList.appendChild(empty);
-
     notificationTotal.textContent = "0 notifications";
     updateNotificationCount(0);
     return;
   }
 
-  notificationTotal.textContent =
-    notifications.length + " notifications";
+  notificationTotal.textContent = notifications.length + " notifications";
 
   notifications.forEach(notification => {
     const item = document.createElement("button");
     item.type = "button";
     item.className = "notification-item";
 
-    if (Number(notification.is_read) === 0) {
-      item.classList.add("unread");
-    }
+    if (Number(notification.is_read) === 0) item.classList.add("unread");
 
     const icon = document.createElement("div");
     icon.className = "notification-icon";
-    icon.textContent =
-      notification.type === "reservation" ? "📅" : "🛠";
+    icon.textContent = notification.type === "reservation" ? "📅" : "🛠";
 
     const details = document.createElement("div");
     details.className = "notification-details";
@@ -691,20 +681,16 @@ function renderNotifications() {
     }
 
     item.addEventListener("click", () => openNotification(notification));
-
     notificationList.appendChild(item);
   });
 }
 
 async function openNotification(notification) {
   try {
-    const response = await fetch(
-      "/api/notifications/" + notification.id + "/read",
-      {
-        method: "PATCH",
-        credentials: "same-origin"
-      }
-    );
+    const response = await fetch("/api/notifications/" + notification.id + "/read", {
+      method: "PATCH",
+      credentials: "same-origin"
+    });
 
     const data = await response.json();
 
@@ -718,12 +704,8 @@ async function openNotification(notification) {
         ? "/my-issues.html"
         : null;
 
-    if (!destination) {
-      throw new Error("Invalid notification destination.");
-    }
-
+    if (!destination) throw new Error("Invalid notification destination.");
     window.location.href = destination;
-
   } catch (error) {
     showNotificationMessage(error.message, true);
     await loadNotifications();
@@ -732,17 +714,12 @@ async function openNotification(notification) {
 
 notificationBell.addEventListener("click", async event => {
   event.stopPropagation();
-
   const isOpen = notificationPanel.classList.toggle("show");
-
   notificationBell.setAttribute("aria-expanded", isOpen);
-
   if (isOpen) await loadNotifications();
 });
 
-notificationPanel.addEventListener("click", event => {
-  event.stopPropagation();
-});
+notificationPanel.addEventListener("click", event => event.stopPropagation());
 
 document.addEventListener("click", () => {
   notificationPanel.classList.remove("show");
@@ -758,14 +735,10 @@ document.getElementById("markAllReadButton").addEventListener("click", async () 
     });
 
     const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      throw new Error(data.message || "Unable to mark notifications as read.");
-    }
+    if (!response.ok || !data.success) throw new Error(data.message || "Unable to mark notifications as read.");
 
     await loadNotifications();
     showNotificationMessage("All notifications marked as read.");
-
   } catch (error) {
     showNotificationMessage(error.message, true);
   }
@@ -787,14 +760,10 @@ document.getElementById("clearAllButton").addEventListener("click", async () => 
     });
 
     const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      throw new Error(data.message || "Unable to clear notifications.");
-    }
+    if (!response.ok || !data.success) throw new Error(data.message || "Unable to clear notifications.");
 
     await loadNotifications();
     showNotificationMessage("All notifications cleared.");
-
   } catch (error) {
     showNotificationMessage(error.message, true);
   }
@@ -804,47 +773,35 @@ document.getElementById("clearAllButton").addEventListener("click", async () => 
 reservationForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  if (
-    holidayCheckStatus !== "verified" ||
-    reservationIsSubmitting
-  ) {
+  if (holidayCheckStatus !== "verified" || reservationIsSubmitting) {
     reservationSubmit.disabled = true;
 
     if (holidayCheckStatus === "holiday") {
-      reservationFormMessage.textContent =
-        "Reservations are not allowed on public holidays.";
+      reservationFormMessage.textContent = "Reservations are not allowed on public holidays.";
     } else if (holidayCheckStatus === "error") {
-      reservationFormMessage.textContent =
-        "Unable to verify the public holiday status. Please try again later.";
+      reservationFormMessage.textContent = "Unable to verify the public holiday status. Please try again later.";
     } else {
-      reservationFormMessage.textContent =
-        "Please wait until the public holiday check is completed.";
+      reservationFormMessage.textContent = "Please wait until the public holiday check is completed.";
     }
 
     reservationFormMessage.style.color = "red";
     return;
   }
 
-  const laboratory_id =
-    document.getElementById("reservationLaboratory").value;
-
+  const laboratory_id = document.getElementById("reservationLaboratory").value;
   const reservation_date = reservationDate.value;
   const start_time = document.getElementById("startTime").value;
   const end_time = document.getElementById("endTime").value;
-
-  const purpose =
-    document.getElementById("reservationPurpose").value.trim();
+  const purpose = document.getElementById("reservationPurpose").value.trim();
 
   if (!reservation_date) {
-    reservationFormMessage.textContent =
-      "Please select a reservation date.";
+    reservationFormMessage.textContent = "Please select a reservation date.";
     reservationFormMessage.style.color = "red";
     return;
   }
 
   if (start_time >= end_time) {
-    reservationFormMessage.textContent =
-      "End time must be later than start time.";
+    reservationFormMessage.textContent = "End time must be later than start time.";
     reservationFormMessage.style.color = "red";
     return;
   }
@@ -858,9 +815,7 @@ reservationForm.addEventListener("submit", async event => {
     const response = await fetch("/api/reservations", {
       method: "POST",
       credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         laboratory_id,
         reservation_date,
@@ -871,40 +826,28 @@ reservationForm.addEventListener("submit", async event => {
     });
 
     const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || "Reservation failed.");
 
-    if (!response.ok || !data.success) {
-      throw new Error(data.message || "Reservation failed.");
-    }
-
-    reservationFormMessage.textContent =
-      "SUCCESS! " + data.message;
-
+    reservationFormMessage.textContent = "SUCCESS! " + data.message;
     reservationFormMessage.style.color = "green";
-
     reservationForm.reset();
 
     holidayCheckRequestId++;
     holidayCheckStatus = "unchecked";
-
     reservationSubmit.disabled = true;
-
     clearHolidayMessage();
 
     setTimeout(() => {
       closeModal(reservationModal);
       clearReservationFormMessage();
     }, 1500);
-
   } catch (error) {
     reservationFormMessage.textContent = error.message;
     reservationFormMessage.style.color = "red";
-
   } finally {
     reservationIsSubmitting = false;
     reservationSubmit.textContent = "Submit Reservation";
-
-    reservationSubmit.disabled =
-      holidayCheckStatus !== "verified";
+    reservationSubmit.disabled = holidayCheckStatus !== "verified";
   }
 });
 
@@ -914,16 +857,21 @@ issueForm.addEventListener("submit", async event => {
 
   const laboratory_id = issueLaboratory.value;
   const computer_unit_id = issueComputerUnit.value;
+  const issue_title = document.getElementById("issueTitle").value.trim();
+  const description = document.getElementById("issueDescription").value.trim();
+
+  // Recalculate priority immediately before submission.
+  detectIssuePriority();
   const priority_level = issuePriority.value;
-
-  const issue_title =
-    document.getElementById("issueTitle").value.trim();
-
-  const description =
-    document.getElementById("issueDescription").value.trim();
 
   if (!computer_unit_id) {
     issueFormMessage.textContent = "Please select a computer unit.";
+    issueFormMessage.style.color = "red";
+    return;
+  }
+
+  if (!issue_title || !description) {
+    issueFormMessage.textContent = "Please provide an issue title and detailed description.";
     issueFormMessage.style.color = "red";
     return;
   }
@@ -936,9 +884,7 @@ issueForm.addEventListener("submit", async event => {
     const response = await fetch("/api/issues", {
       method: "POST",
       credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         laboratory_id,
         computer_unit_id,
@@ -949,30 +895,24 @@ issueForm.addEventListener("submit", async event => {
     });
 
     const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      throw new Error(data.message || "Unable to submit issue.");
-    }
+    if (!response.ok || !data.success) throw new Error(data.message || "Unable to submit issue.");
 
     issueFormMessage.textContent = "SUCCESS! " + data.message;
     issueFormMessage.style.color = "green";
 
     issueForm.reset();
+    detectIssuePriority();
 
-    issueComputerUnit.innerHTML =
-      '<option value="">Select a laboratory first</option>';
-
+    issueComputerUnit.innerHTML = '<option value="">Select a laboratory first</option>';
     issueComputerUnit.disabled = true;
 
     setTimeout(() => {
       closeModal(issueModal);
       issueFormMessage.textContent = "";
     }, 1500);
-
   } catch (error) {
     issueFormMessage.textContent = error.message;
     issueFormMessage.style.color = "red";
-
   } finally {
     issueSubmit.disabled = false;
     issueSubmit.textContent = "Submit Issue Report";
@@ -990,13 +930,10 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
     if (response.ok) {
       window.location.replace("/login.html");
     } else {
-      document.getElementById("pageMessage").textContent =
-        "Unable to logout. Please try again.";
+      document.getElementById("pageMessage").textContent = "Unable to logout. Please try again.";
     }
-
   } catch (error) {
-    document.getElementById("pageMessage").textContent =
-      "Server connection error.";
+    document.getElementById("pageMessage").textContent = "Server connection error.";
   }
 });
 
@@ -1005,7 +942,6 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
     closeModal(reservationModal);
     closeModal(issueModal);
-
     notificationPanel.classList.remove("show");
     notificationBell.setAttribute("aria-expanded", "false");
   }
@@ -1013,10 +949,9 @@ document.addEventListener("keydown", event => {
 
 // INITIALIZE
 async function initializeDashboard() {
+  detectIssuePriority();
   const userLoaded = await loadUser();
-
   if (!userLoaded) return;
-
   await loadNotifications();
 }
 

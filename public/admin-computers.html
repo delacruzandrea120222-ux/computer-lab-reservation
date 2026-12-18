@@ -31,11 +31,11 @@
     .brand {
       font-size: 19px;
       font-weight: 700;
-      color: #ffffff;
+      color: #fff;
     }
 
     .dashboard-link {
-      color: #ffffff;
+      color: #fff;
       text-decoration: none;
       font-weight: 600;
     }
@@ -59,7 +59,8 @@
       margin-bottom: 7px;
     }
 
-    .page-heading p {
+    .page-heading p,
+    .import-description {
       color: #718096;
     }
 
@@ -71,10 +72,10 @@
     }
 
     .stat-card, .panel {
-      background: white;
+      background: #fff;
       border-radius: 12px;
       padding: 22px;
-      box-shadow: 0 3px 15px rgba(30, 50, 90, 0.05);
+      box-shadow: 0 3px 15px rgba(30, 50, 90, .05);
     }
 
     .stat-card span {
@@ -115,7 +116,7 @@
       border: 1px solid #dce2ed;
       border-radius: 7px;
       font-size: 14px;
-      background: white;
+      background: #fff;
     }
 
     textarea {
@@ -137,13 +138,13 @@
     }
 
     button:disabled {
-      opacity: 0.6;
+      opacity: .6;
       cursor: not-allowed;
     }
 
     .primary-btn {
       background: #3157a4;
-      color: white;
+      color: #fff;
     }
 
     .secondary-btn {
@@ -153,7 +154,7 @@
 
     .green-btn {
       background: #18794e;
-      color: white;
+      color: #fff;
     }
 
     .edit-btn {
@@ -227,7 +228,6 @@
     }
 
     .import-description {
-      color: #718096;
       font-size: 13px;
       line-height: 1.6;
       margin-bottom: 18px;
@@ -255,6 +255,38 @@
 
     .filter-row select {
       max-width: 330px;
+      margin-top: 7px;
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .pagination button {
+      background: #e8efff;
+      color: #3157a4;
+      min-width: 38px;
+    }
+
+    .pagination button.active {
+      background: #3157a4;
+      color: #fff;
+    }
+
+    .pagination button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    #pageInfo {
+      color: #718096;
+      font-size: 13px;
+      margin-right: 8px;
     }
 
     .empty-message {
@@ -302,7 +334,6 @@
     <p>Add, update, import, and monitor computer units in your laboratories.</p>
   </section>
 
-  <!-- STATISTICS -->
   <section class="stats">
     <div class="stat-card">
       <span>Total Computer Units</span>
@@ -320,7 +351,6 @@
     </div>
   </section>
 
-  <!-- MANUAL REGISTRATION -->
   <section class="panel">
     <h2 id="formTitle">Add New Computer Unit</h2>
 
@@ -389,7 +419,6 @@
     <p id="message"></p>
   </section>
 
-  <!-- BULK IMPORT -->
   <section class="panel">
     <h2>Bulk Import Computer Units</h2>
 
@@ -419,7 +448,6 @@
     <p id="importMessage"></p>
   </section>
 
-  <!-- COMPUTER UNIT LIST -->
   <section class="panel">
     <h2>Computer Units List</h2>
 
@@ -456,6 +484,8 @@
         </tbody>
       </table>
     </div>
+
+    <div class="pagination" id="pagination" aria-label="Computer unit pages"></div>
   </section>
 
 </main>
@@ -477,7 +507,13 @@
   const downloadTemplateButton = document.getElementById("downloadTemplateButton");
 
   let units = [];
+  let allUnits = [];
   let editingId = null;
+  let currentPage = 1;
+  let totalPages = 1;
+  let totalItems = 0;
+
+  const pageSize = 10;
 
   async function checkAdmin() {
     try {
@@ -542,49 +578,103 @@
 
   async function loadUnits() {
     try {
-      const response = await fetch("/api/computer-units");
-      const data = await response.json();
+      unitsTable.innerHTML =
+        '<tr><td colspan="8" class="empty-message">Loading computer units...</td></tr>';
 
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || "Failed to load computer units.");
+      const statsResponse = await fetch("/api/computer-units");
+      const statsData = await statsResponse.json();
+
+      if (!statsResponse.ok || !statsData.success) {
+        throw new Error(statsData.message || "Failed to load computer units.");
       }
 
-      units = data.units || [];
-      renderUnits();
+      allUnits = statsData.units || [];
+
+      updateStatistics();
+
+      if (labFilter.value === "all") {
+        await loadPaginatedUnits();
+      } else {
+        renderFilteredUnits();
+      }
 
     } catch (error) {
       unitsTable.innerHTML =
-        `<tr><td colspan="8">${escapeHTML(error.message)}</td></tr>`;
+        `<tr><td colspan="8" class="empty-message">${escapeHTML(error.message)}</td></tr>`;
 
       showMessage(error.message, true);
     }
   }
 
-  function renderUnits() {
-    document.getElementById("totalUnits").textContent = units.length;
+  function updateStatistics() {
+    document.getElementById("totalUnits").textContent = allUnits.length;
 
     document.getElementById("availableUnits").textContent =
-      units.filter(unit => unit.status === "available").length;
+      allUnits.filter(unit => unit.status === "available").length;
 
     document.getElementById("maintenanceUnits").textContent =
-      units.filter(unit => unit.status === "maintenance").length;
+      allUnits.filter(unit => unit.status === "maintenance").length;
+  }
 
-    const selectedLab = labFilter.value;
+  async function loadPaginatedUnits() {
+    const response = await fetch(
+      `/api/computer-units?page=${currentPage}&limit=${pageSize}`
+    );
 
-    const filteredUnits = selectedLab === "all"
-      ? units
-      : units.filter(unit => String(unit.laboratory_id) === selectedLab);
+    const data = await response.json();
 
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Failed to load computer unit page.");
+    }
+
+    units = data.units || [];
+
+    if (data.pagination) {
+      currentPage = data.pagination.currentPage;
+      totalPages = Math.max(1, data.pagination.totalPages);
+      totalItems = data.pagination.totalItems;
+    } else {
+      // Compatibility fallback if the server does not return pagination.
+      totalItems = allUnits.length;
+      totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+
+      const start = (currentPage - 1) * pageSize;
+      units = allUnits.slice(start, start + pageSize);
+    }
+
+    renderTable(units);
+    renderPagination(totalItems, totalPages);
+  }
+
+  function renderFilteredUnits() {
+    const filteredUnits = allUnits.filter(unit =>
+      String(unit.laboratory_id) === String(labFilter.value)
+    );
+
+    totalItems = filteredUnits.length;
+    totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+
+    currentPage = Math.min(currentPage, totalPages);
+
+    const start = (currentPage - 1) * pageSize;
+
+    units = filteredUnits.slice(start, start + pageSize);
+
+    renderTable(units);
+    renderPagination(totalItems, totalPages);
+  }
+
+  function renderTable(pageUnits) {
     document.getElementById("unitCountLabel").textContent =
-      `${filteredUnits.length} computer unit(s)`;
+      `${totalItems} computer unit(s)`;
 
-    if (filteredUnits.length === 0) {
+    if (pageUnits.length === 0) {
       unitsTable.innerHTML =
-        '<tr><td colspan="8" class="empty-message">No computer units found in this laboratory.</td></tr>';
+        '<tr><td colspan="8" class="empty-message">No computer units found.</td></tr>';
       return;
     }
 
-    unitsTable.innerHTML = filteredUnits.map(unit => `
+    unitsTable.innerHTML = pageUnits.map(unit => `
       <tr>
         <td>${escapeHTML(unit.unit_code)}</td>
         <td>${escapeHTML(unit.unit_name)}</td>
@@ -594,20 +684,120 @@
         <td>${escapeHTML(unit.storage || "-")}</td>
         <td>
           <span class="status ${escapeHTML(unit.status)}">
-            ${escapeHTML(unit.status.replace("_", " "))}
+            ${escapeHTML(String(unit.status).replace("_", " "))}
           </span>
         </td>
         <td>
-          <button class="edit-btn" onclick="editUnit(${Number(unit.id)})">Edit</button>
-          <button class="delete-btn" onclick="deleteUnit(${Number(unit.id)})">Delete</button>
+          <button class="edit-btn" onclick="editUnit(${Number(unit.id)})">
+            Edit
+          </button>
+          <button class="delete-btn" onclick="deleteUnit(${Number(unit.id)})">
+            Delete
+          </button>
         </td>
       </tr>
     `).join("");
   }
 
-  labFilter.addEventListener("change", renderUnits);
+  function renderPagination(itemCount, pageCount) {
+    const container = document.getElementById("pagination");
 
-  // MANUAL ADD / UPDATE
+    container.replaceChildren();
+
+    const info = document.createElement("span");
+    info.id = "pageInfo";
+    info.textContent = itemCount
+      ? `Page ${currentPage} of ${pageCount} (${itemCount} units)`
+      : "No pages";
+
+    container.appendChild(info);
+
+    function addButton(label, page, disabled = false, active = false) {
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.textContent = label;
+      button.disabled = disabled;
+
+      if (active) {
+        button.classList.add("active");
+      }
+
+      button.addEventListener("click", async () => {
+        currentPage = page;
+
+        try {
+          if (labFilter.value === "all") {
+            await loadPaginatedUnits();
+          } else {
+            renderFilteredUnits();
+          }
+        } catch (error) {
+          showMessage(error.message, true);
+        }
+      });
+
+      container.appendChild(button);
+    }
+
+    addButton("Previous", currentPage - 1, currentPage <= 1);
+
+    // Show a limited number of page buttons for large lists.
+    const startPage = Math.max(1, currentPage - 2);
+    const endPage = Math.min(pageCount, currentPage + 2);
+
+    if (startPage > 1) {
+      addButton("1", 1, false, currentPage === 1);
+
+      if (startPage > 2) {
+        const dots = document.createElement("span");
+        dots.textContent = "...";
+        container.appendChild(dots);
+      }
+    }
+
+    for (let page = startPage; page <= endPage; page++) {
+      addButton(
+        String(page),
+        page,
+        false,
+        page === currentPage
+      );
+    }
+
+    if (endPage < pageCount) {
+      if (endPage < pageCount - 1) {
+        const dots = document.createElement("span");
+        dots.textContent = "...";
+        container.appendChild(dots);
+      }
+
+      addButton(
+        String(pageCount),
+        pageCount,
+        false,
+        currentPage === pageCount
+      );
+    }
+
+    addButton("Next", currentPage + 1, currentPage >= pageCount);
+  }
+
+  labFilter.addEventListener("change", async () => {
+    currentPage = 1;
+
+    try {
+      if (labFilter.value === "all") {
+        await loadPaginatedUnits();
+      } else {
+        renderFilteredUnits();
+      }
+    } catch (error) {
+      showMessage(error.message, true);
+    }
+  });
+
+  // ADD / UPDATE COMPUTER UNIT
   unitForm.addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -622,6 +812,11 @@
       notes: document.getElementById("notes").value.trim()
     };
 
+    if (!unitData.unit_name || !unitData.unit_code || !unitData.laboratory_id) {
+      showMessage("Please complete all required fields.", true);
+      return;
+    }
+
     try {
       saveButton.disabled = true;
 
@@ -631,7 +826,9 @@
 
       const response = await fetch(url, {
         method: editingId ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json"
+        },
         body: JSON.stringify(unitData)
       });
 
@@ -642,7 +839,9 @@
       }
 
       showMessage(data.message, false);
+
       resetForm();
+      currentPage = 1;
       await loadUnits();
 
     } catch (error) {
@@ -654,8 +853,14 @@
 
   // EDIT COMPUTER UNIT
   function editUnit(id) {
-    const unit = units.find(item => Number(item.id) === Number(id));
-    if (!unit) return;
+    const unit = units.find(item =>
+      Number(item.id) === Number(id)
+    );
+
+    if (!unit) {
+      showMessage("Computer unit not found on the current page.", true);
+      return;
+    }
 
     editingId = id;
 
@@ -668,11 +873,16 @@
     document.getElementById("status").value = unit.status;
     document.getElementById("notes").value = unit.notes || "";
 
-    document.getElementById("formTitle").textContent = "Edit Computer Unit";
+    document.getElementById("formTitle").textContent =
+      "Edit Computer Unit";
+
     saveButton.textContent = "Save Changes";
     cancelButton.hidden = false;
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
   }
 
   // DELETE COMPUTER UNIT
@@ -695,6 +905,7 @@
       }
 
       showMessage(data.message, false);
+
       await loadUnits();
 
     } catch (error) {
@@ -724,8 +935,16 @@
       const response = await fetch("/api/computer-units/template");
 
       if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || "Unable to download template.");
+        let errorMessage = "Unable to download template.";
+
+        try {
+          const data = await response.json();
+          errorMessage = data.message || errorMessage;
+        } catch {
+          // Keep the default error message.
+        }
+
+        throw new Error(errorMessage);
       }
 
       const blob = await response.blob();
@@ -741,7 +960,10 @@
 
       URL.revokeObjectURL(url);
 
-      showImportMessage("Excel template downloaded successfully.", false);
+      showImportMessage(
+        "Excel template downloaded successfully.",
+        false
+      );
 
     } catch (error) {
       showImportMessage(error.message, true);
@@ -756,14 +978,20 @@
     const file = excelFile.files[0];
 
     if (!file) {
-      showImportMessage("Please select an Excel or CSV file first.", true);
+      showImportMessage(
+        "Please select an Excel or CSV file first.",
+        true
+      );
       return;
     }
 
     const extension = file.name.toLowerCase().split(".").pop();
 
     if (!["xlsx", "csv"].includes(extension)) {
-      showImportMessage("Only .xlsx and .csv files are allowed.", true);
+      showImportMessage(
+        "Only .xlsx and .csv files are allowed.",
+        true
+      );
       return;
     }
 
@@ -789,7 +1017,9 @@
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Computer unit import failed.");
+        throw new Error(
+          data.message || "Computer unit import failed."
+        );
       }
 
       let resultMessage =
@@ -807,9 +1037,13 @@
         });
       }
 
-      showImportMessage(resultMessage, data.skippedCount > 0);
+      showImportMessage(
+        resultMessage,
+        data.skippedCount > 0
+      );
 
       excelFile.value = "";
+      currentPage = 1;
 
       await loadUnits();
 
@@ -843,6 +1077,7 @@
 
   async function initializePage() {
     const allowed = await checkAdmin();
+
     if (!allowed) return;
 
     await loadLaboratories();

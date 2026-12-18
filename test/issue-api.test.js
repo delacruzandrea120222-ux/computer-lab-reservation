@@ -265,8 +265,8 @@ test("Issue API: should reject issue submission without login", async () => {
   assert.equal(data.success, false);
 });
 
-// 2. STUDENT: CREATE ISSUE REPORT
-test("Issue API: should successfully submit an issue report", async () => {
+// 2. STUDENT: CREATE ISSUE REPORT WITH AUTOMATIC PRIORITY
+test("Issue API: should successfully submit an issue report with automatically detected priority", async () => {
   const response = await apiRequest(
     "/api/issues",
     {
@@ -282,7 +282,7 @@ test("Issue API: should successfully submit an issue report", async () => {
   assert.equal(response.status, 201);
   assert.equal(data.success, true);
   assert.equal(data.issue.status, "reported");
-  assert.equal(data.issue.priority_level, "medium");
+  assert.equal(data.issue.priority_level, "high");
   assert.equal(data.issue.laboratory, "Issue API Test Laboratory");
 });
 
@@ -332,8 +332,8 @@ test("Issue API: should reject an issue with missing required fields", async () 
   assert.equal(data.success, false);
 });
 
-// 5. STUDENT: REJECT INVALID PRIORITY
-test("Issue API: should reject an invalid priority level", async () => {
+// 5. STUDENT: IGNORE CLIENT PRIORITY AND DETECT PRIORITY AUTOMATICALLY
+test("Issue API: should ignore an invalid client priority and automatically determine the issue priority", async () => {
   const response = await apiRequest(
     "/api/issues",
     {
@@ -348,8 +348,9 @@ test("Issue API: should reject an invalid priority level", async () => {
 
   const data = await response.json();
 
-  assert.equal(response.status, 400);
-  assert.equal(data.success, false);
+  assert.equal(response.status, 201);
+  assert.equal(data.success, true);
+  assert.equal(data.issue.priority_level, "high");
 });
 
 // 6. STUDENT: REJECT COMPUTER FROM ANOTHER LABORATORY

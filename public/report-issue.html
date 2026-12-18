@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Report an Issue | Computer Lab System</title>
+  <title>Report an Issue | Computer Lab System>
 
   <style>
     * {
@@ -101,6 +101,45 @@
       margin-top: 6px;
     }
 
+    .priority-preview {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 12px 14px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 13px;
+    }
+
+    .priority-preview strong {
+      font-size: 14px;
+    }
+
+    .priority-preview.low {
+      color: #166534;
+      background: #f0fdf4;
+      border-color: #86efac;
+    }
+
+    .priority-preview.medium {
+      color: #854d0e;
+      background: #fffbeb;
+      border-color: #fcd34d;
+    }
+
+    .priority-preview.high {
+      color: #c2410c;
+      background: #fff7ed;
+      border-color: #fdba74;
+    }
+
+    .priority-preview.critical {
+      color: #b91c1c;
+      background: #fef2f2;
+      border-color: #fca5a5;
+    }
+
     button {
       width: 100%;
       padding: 14px;
@@ -169,7 +208,7 @@
       Please provide the details of the computer problem you encountered.
     </p>
 
-    <div id="message" class="message"></div>
+    <div id="message" class="message" role="alert"></div>
 
     <form id="issueForm">
 
@@ -191,13 +230,17 @@
       </div>
 
       <div class="form-group">
-        <label for="priority">Priority Level *</label>
-        <select id="priority" required>
-          <option value="low">Low</option>
-          <option value="medium" selected>Medium</option>
-          <option value="high">High</option>
-          <option value="critical">Critical</option>
-        </select>
+        <label>Automatically Detected Priority</label>
+        <div id="priorityPreview" class="priority-preview medium" aria-live="polite">
+          <strong id="priorityValue">MEDIUM</strong>
+          <span id="priorityExplanation">
+            Enter the issue title and description to detect priority.
+          </span>
+        </div>
+        <p class="help-text">
+          The system determines the priority from the issue title and description.
+          You cannot manually change it.
+        </p>
       </div>
 
       <div class="form-group">
@@ -232,7 +275,9 @@
   const issueForm = document.getElementById("issueForm");
   const laboratorySelect = document.getElementById("laboratory");
   const computerUnitSelect = document.getElementById("computerUnit");
-  const prioritySelect = document.getElementById("priority");
+  const priorityPreview = document.getElementById("priorityPreview");
+  const priorityValue = document.getElementById("priorityValue");
+  const priorityExplanation = document.getElementById("priorityExplanation");
   const issueTitle = document.getElementById("issueTitle");
   const description = document.getElementById("description");
   const messageBox = document.getElementById("message");
@@ -247,6 +292,94 @@
     messageBox.textContent = "";
     messageBox.className = "message";
   }
+
+  function detectPriority(title, details) {
+    const text = `${title} ${details}`.toLowerCase();
+
+    const critical = [
+      "smoke",
+      "burning",
+      "sparks",
+      "electric shock",
+      "exposed wire",
+      "fire",
+      "overheating",
+      "explosion",
+      "electrical short"
+    ];
+
+    const high = [
+      "will not turn on",
+      "won't turn on",
+      "does not turn on",
+      "not turning on",
+      "not working",
+      "cannot boot",
+      "can't boot",
+      "blue screen",
+      "hard drive failure",
+      "no power",
+      "broken monitor",
+      "defective keyboard",
+      "defective mouse",
+      "system crash",
+      "no internet"
+    ];
+
+    const low = [
+      "scratched",
+      "cosmetic",
+      "minor",
+      "loose label",
+      "dirty",
+      "faded",
+      "sticker",
+      "appearance",
+      "small crack"
+    ];
+
+    if (critical.some(word => text.includes(word))) {
+      return {
+        level: "critical",
+        explanation: "Potential safety or electrical hazard. Report requires urgent attention."
+      };
+    }
+
+    if (high.some(word => text.includes(word))) {
+      return {
+        level: "high",
+        explanation: "The issue prevents normal computer use or affects an important function."
+      };
+    }
+
+    if (low.some(word => text.includes(word))) {
+      return {
+        level: "low",
+        explanation: "The issue appears minor and does not usually prevent computer use."
+      };
+    }
+
+    return {
+      level: "medium",
+      explanation: "The issue needs attention but does not match a critical or high-priority condition."
+    };
+  }
+
+  function updatePriorityPreview() {
+    const result = detectPriority(
+      issueTitle.value,
+      description.value
+    );
+
+    priorityPreview.className = `priority-preview ${result.level}`;
+    priorityValue.textContent = result.level.toUpperCase();
+    priorityExplanation.textContent = result.explanation;
+  }
+
+  issueTitle.addEventListener("input", updatePriorityPreview);
+  description.addEventListener("input", updatePriorityPreview);
+
+  updatePriorityPreview();
 
   async function checkLogin() {
     try {
@@ -279,14 +412,18 @@
 
       data.laboratories.forEach(lab => {
         const option = document.createElement("option");
+
         option.value = lab.id;
-        option.textContent = `${lab.lab_name} - Room ${lab.room_number}`;
+        option.textContent =
+          `${lab.lab_name} - Room ${lab.room_number}`;
+
         laboratorySelect.appendChild(option);
       });
 
     } catch (error) {
       laboratorySelect.innerHTML =
         '<option value="">Unable to load laboratories</option>';
+
       showMessage(error.message, "error");
     }
   }
@@ -322,9 +459,11 @@
 
       filteredUnits.forEach(unit => {
         const option = document.createElement("option");
+
         option.value = unit.id;
         option.textContent =
           `${unit.unit_code} - ${unit.unit_name} (${unit.status})`;
+
         computerUnitSelect.appendChild(option);
       });
 
@@ -336,6 +475,7 @@
     } catch (error) {
       computerUnitSelect.innerHTML =
         '<option value="">Unable to load computer units</option>';
+
       showMessage(error.message, "error");
     }
   }
@@ -352,7 +492,6 @@
     const payload = {
       laboratory_id: laboratorySelect.value,
       computer_unit_id: computerUnitSelect.value || null,
-      priority_level: prioritySelect.value,
       issue_title: issueTitle.value.trim(),
       description: description.value.trim()
     };
@@ -381,14 +520,19 @@
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Failed to submit issue report.");
+        throw new Error(
+          data.message || "Failed to submit issue report."
+        );
       }
 
-      showMessage("Issue report submitted successfully!", "success");
+      showMessage(
+        "Issue report submitted successfully!",
+        "success"
+      );
 
       issueForm.reset();
+      updatePriorityPreview();
 
-      prioritySelect.value = "medium";
       computerUnitSelect.innerHTML =
         '<option value="">Select laboratory first</option>';
 

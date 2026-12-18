@@ -31,6 +31,7 @@
     }
 
     .brand h2 { font-size: 21px; }
+
     .brand p {
       color: #dbeafe;
       font-size: 12px;
@@ -97,6 +98,8 @@
       font-size: 21px;
     }
 
+    button, select { font: inherit; }
+
     button {
       border: none;
       padding: 10px 15px;
@@ -114,6 +117,7 @@
     .calendar-nav {
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .calendar-nav button,
@@ -124,6 +128,49 @@
     .calendar-nav button:hover,
     .refresh-btn:hover {
       background: #2563a6;
+    }
+
+    #calendarView,
+    .filter-select {
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: white;
+      color: #123b68;
+      font-weight: 600;
+      min-width: 160px;
+    }
+
+    .filter-panel {
+      display: flex;
+      align-items: end;
+      gap: 15px;
+      flex-wrap: wrap;
+      padding: 16px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .filter-group label {
+      color: #123b68;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .clear-filter-btn {
+      background: #64748b;
+    }
+
+    .clear-filter-btn:hover {
+      background: #475569;
     }
 
     .calendar-grid {
@@ -223,6 +270,7 @@
     .pending-dot { background: #e6a700; }
     .approved-dot { background: #198754; }
     .rejected-dot { background: #dc3545; }
+    .cancelled-dot { background: #64748b; }
 
     .selected-date-panel {
       margin-top: 20px;
@@ -248,6 +296,15 @@
     }
 
     .selected-reservation strong { color: #123b68; }
+
+    .selected-reservation button {
+      margin-top: 8px;
+      background: #123b68;
+    }
+
+    .selected-reservation button:hover {
+      background: #2563a6;
+    }
 
     .no-events {
       color: #64748b;
@@ -358,7 +415,6 @@
       .brand h2 { font-size: 18px; }
       main { margin-top: 25px; }
       h1 { font-size: 23px; }
-
       .calendar-container { padding: 10px; }
       .calendar-grid { gap: 3px; }
 
@@ -369,6 +425,8 @@
 
       .day-heading { font-size: 10px; }
       .event-count { font-size: 9px; padding: 3px 1px; }
+      .filter-select { min-width: 100%; }
+      .filter-group { width: 100%; }
     }
   </style>
 </head>
@@ -391,7 +449,7 @@
   <h1>Manage Student Reservations</h1>
 
   <p class="subtitle">
-    View reservation schedules, approve, and reject student laboratory requests.
+    View reservation schedules, approve, reject, and reschedule student laboratory requests.
   </p>
 
   <h2 class="section-title">Reservation Calendar</h2>
@@ -402,10 +460,42 @@
       <h2 id="monthLabel">Loading...</h2>
 
       <div class="calendar-nav">
+        <select id="calendarView" aria-label="Calendar view">
+          <option value="month">Month</option>
+          <option value="week">Week</option>
+          <option value="day">Day</option>
+        </select>
+      </div>
+
+      <div class="calendar-nav">
         <button type="button" id="prevMonth">← Previous</button>
         <button type="button" id="todayButton">Today</button>
         <button type="button" id="nextMonth">Next →</button>
       </div>
+    </div>
+
+    <div class="filter-panel">
+      <div class="filter-group">
+        <label for="laboratoryFilter">Filter by Laboratory</label>
+        <select id="laboratoryFilter" class="filter-select">
+          <option value="all">All Laboratories</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="statusFilter">Filter by Status</label>
+        <select id="statusFilter" class="filter-select">
+          <option value="all">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+
+      <button type="button" class="clear-filter-btn" id="clearFilters">
+        Clear Filters
+      </button>
     </div>
 
     <div class="calendar-grid" id="calendarGrid">
@@ -426,6 +516,11 @@
       <div class="legend-item">
         <span class="legend-dot rejected-dot"></span>
         Rejected
+      </div>
+
+      <div class="legend-item">
+        <span class="legend-dot cancelled-dot"></span>
+        Cancelled
       </div>
     </div>
 
@@ -448,7 +543,7 @@
     </button>
   </div>
 
-  <p id="message" role="status"></p>
+  <p id="message" role="status" aria-live="polite"></p>
 
   <div class="table-container">
     <table>
@@ -488,7 +583,11 @@
   const selectedDateLabel = document.getElementById("selectedDateLabel");
   const selectedDateReservations = document.getElementById("selectedDateReservations");
 
+  const laboratoryFilter = document.getElementById("laboratoryFilter");
+  const statusFilter = document.getElementById("statusFilter");
+
   let reservations = [];
+  let calendarView = "month";
   let currentMonth = new Date();
   let selectedDate = getLocalDateString(new Date());
 
@@ -514,10 +613,65 @@
   }
 
   function getStatusColor(status) {
-    if (status === "pending") return "#e6a700";
-    if (status === "approved") return "#198754";
-    if (status === "rejected") return "#dc3545";
-    return "#64748b";
+    const colors = {
+      pending: "#e6a700",
+      approved: "#198754",
+      rejected: "#dc3545",
+      cancelled: "#64748b"
+    };
+
+    return colors[status] || "#64748b";
+  }
+
+  // APPLY BOTH FILTERS
+  function getFilteredReservations() {
+    const selectedLab = laboratoryFilter.value;
+    const selectedStatus = statusFilter.value;
+
+    return reservations.filter(reservation => {
+      const matchesLab =
+        selectedLab === "all" ||
+        String(reservation.lab_name || "") === selectedLab;
+
+      const matchesStatus =
+        selectedStatus === "all" ||
+        String(reservation.status || "").toLowerCase() === selectedStatus;
+
+      return matchesLab && matchesStatus;
+    });
+  }
+
+  // POPULATE LABORATORY FILTER USING ACTUAL RESERVATION DATA
+  function populateLaboratoryFilter() {
+    const previousValue = laboratoryFilter.value;
+
+    const laboratories = [
+      ...new Set(
+        reservations
+          .map(reservation => reservation.lab_name)
+          .filter(Boolean)
+      )
+    ].sort((a, b) => a.localeCompare(b));
+
+    laboratoryFilter.replaceChildren();
+
+    const allOption = document.createElement("option");
+    allOption.value = "all";
+    allOption.textContent = "All Laboratories";
+    laboratoryFilter.appendChild(allOption);
+
+    laboratories.forEach(labName => {
+      const option = document.createElement("option");
+      option.value = labName;
+      option.textContent = labName;
+      laboratoryFilter.appendChild(option);
+    });
+
+    if (laboratories.includes(previousValue)) {
+      laboratoryFilter.value = previousValue;
+    } else {
+      laboratoryFilter.value = "all";
+    }
   }
 
   function renderCalendar() {
@@ -533,41 +687,64 @@
 
     const headings = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-    headings.forEach(day => {
-      const heading = document.createElement("div");
-      heading.className = "day-heading";
-      heading.textContent = day;
-      calendarGrid.appendChild(heading);
-    });
+    if (calendarView !== "day") {
+      headings.forEach(day => {
+        const heading = document.createElement("div");
+        heading.className = "day-heading";
+        heading.textContent = day;
+        calendarGrid.appendChild(heading);
+      });
+    }
 
-    const firstDay = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const previousMonthDays = new Date(year, month, 0).getDate();
+    const selected = new Date(selectedDate + "T00:00:00");
+    let rangeStart;
+    let totalCells;
 
-    const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+    if (calendarView === "day") {
+      rangeStart = new Date(
+        selected.getFullYear(),
+        selected.getMonth(),
+        selected.getDate()
+      );
+
+      totalCells = 1;
+      monthLabel.textContent = formatDate(selectedDate);
+
+    } else if (calendarView === "week") {
+      rangeStart = new Date(
+        selected.getFullYear(),
+        selected.getMonth(),
+        selected.getDate() - selected.getDay()
+      );
+
+      totalCells = 7;
+
+      const rangeEnd = new Date(rangeStart);
+      rangeEnd.setDate(rangeEnd.getDate() + 6);
+
+      monthLabel.textContent =
+        `${formatDate(getLocalDateString(rangeStart))} – ${formatDate(getLocalDateString(rangeEnd))}`;
+
+    } else {
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      rangeStart = new Date(year, month, 1 - firstDay);
+      totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+    }
+
     const todayString = getLocalDateString(new Date());
+    const filteredReservations = getFilteredReservations();
 
     for (let i = 0; i < totalCells; i++) {
-      let dayNumber;
-      let date;
-      let isCurrentMonth = true;
+      const date = new Date(rangeStart);
+      date.setDate(rangeStart.getDate() + i);
 
-      if (i < firstDay) {
-        dayNumber = previousMonthDays - firstDay + i + 1;
-        date = new Date(year, month - 1, dayNumber);
-        isCurrentMonth = false;
-      } else if (i >= firstDay + daysInMonth) {
-        dayNumber = i - firstDay - daysInMonth + 1;
-        date = new Date(year, month + 1, dayNumber);
-        isCurrentMonth = false;
-      } else {
-        dayNumber = i - firstDay + 1;
-        date = new Date(year, month, dayNumber);
-      }
-
+      const dayNumber = date.getDate();
+      const isCurrentMonth = date.getMonth() === month;
       const dateString = getLocalDateString(date);
 
-      const dayReservations = reservations.filter(
+      const dayReservations = filteredReservations.filter(
         reservation =>
           reservation.reservation_date === dateString
       );
@@ -576,9 +753,17 @@
       dayButton.type = "button";
       dayButton.className = "calendar-day";
 
-      if (!isCurrentMonth) dayButton.classList.add("other-month");
-      if (dateString === todayString) dayButton.classList.add("today");
-      if (dateString === selectedDate) dayButton.classList.add("selected");
+      if (!isCurrentMonth && calendarView === "month") {
+        dayButton.classList.add("other-month");
+      }
+
+      if (dateString === todayString) {
+        dayButton.classList.add("today");
+      }
+
+      if (dateString === selectedDate) {
+        dayButton.classList.add("selected");
+      }
 
       const dayNumberElement = document.createElement("span");
       dayNumberElement.className = "day-number";
@@ -588,29 +773,47 @@
       if (dayReservations.length > 0) {
         const count = document.createElement("span");
         count.className = "event-count";
-        count.textContent = dayReservations.length +
-          (dayReservations.length === 1 ? " reservation" : " reservations");
+
+        count.textContent =
+          dayReservations.length +
+          (dayReservations.length === 1
+            ? " reservation"
+            : " reservations");
+
         dayButton.appendChild(count);
 
-        const statuses = [...new Set(
-          dayReservations.map(item => item.status)
-        )];
+        const statuses = [
+          ...new Set(
+            dayReservations.map(item =>
+              String(item.status || "").toLowerCase()
+            )
+          )
+        ];
 
         statuses.forEach(status => {
           const dot = document.createElement("span");
+
           dot.style.display = "inline-block";
           dot.style.width = "7px";
           dot.style.height = "7px";
           dot.style.borderRadius = "50%";
           dot.style.background = getStatusColor(status);
           dot.style.margin = "3px 2px 0";
+
+          dot.title = status;
           dayButton.appendChild(dot);
         });
       }
 
       dayButton.addEventListener("click", () => {
         selectedDate = dateString;
-        currentMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+
+        currentMonth = new Date(
+          date.getFullYear(),
+          date.getMonth(),
+          1
+        );
+
         renderCalendar();
         renderSelectedDate();
       });
@@ -621,23 +824,27 @@
 
   function renderSelectedDate() {
     selectedDateLabel.textContent = formatDate(selectedDate);
-
     selectedDateReservations.replaceChildren();
 
-    const dayReservations = reservations.filter(
-      reservation => reservation.reservation_date === selectedDate
+    const dayReservations = getFilteredReservations().filter(
+      reservation =>
+        reservation.reservation_date === selectedDate
     );
 
     if (dayReservations.length === 0) {
       const empty = document.createElement("p");
       empty.className = "no-events";
-      empty.textContent = "No reservations scheduled for this date.";
+      empty.textContent =
+        "No reservations match the selected date and filters.";
+
       selectedDateReservations.appendChild(empty);
       return;
     }
 
     dayReservations.sort((a, b) =>
-      a.start_time.localeCompare(b.start_time)
+      String(a.start_time || "").localeCompare(
+        String(b.start_time || "")
+      )
     );
 
     dayReservations.forEach(reservation => {
@@ -645,24 +852,42 @@
       card.className = "selected-reservation";
 
       const student = document.createElement("strong");
-      student.textContent = reservation.student_name || "Unknown student";
+      student.textContent =
+        reservation.student_name || "Unknown student";
 
       const details = document.createElement("p");
       details.textContent =
-        `${reservation.lab_name} (${reservation.room_number})`;
+        `${reservation.lab_name || "Unknown laboratory"} (${reservation.room_number || "No room"})`;
 
       const time = document.createElement("p");
       time.textContent =
         `${reservation.start_time} - ${reservation.end_time}`;
 
       const status = document.createElement("span");
-      status.className = "status " + reservation.status;
-      status.textContent = reservation.status;
+      status.className =
+        "status " + String(reservation.status || "").toLowerCase();
+
+      status.textContent = reservation.status || "Unknown";
 
       card.appendChild(student);
       card.appendChild(details);
       card.appendChild(time);
       card.appendChild(status);
+
+      if (["pending", "approved"].includes(
+        String(reservation.status || "").toLowerCase()
+      )) {
+        const rescheduleButton = document.createElement("button");
+
+        rescheduleButton.type = "button";
+        rescheduleButton.textContent = "Reschedule";
+
+        rescheduleButton.addEventListener("click", () => {
+          rescheduleReservation(reservation);
+        });
+
+        card.appendChild(rescheduleButton);
+      }
 
       selectedDateReservations.appendChild(card);
     });
@@ -671,20 +896,25 @@
   function renderReservationsTable() {
     table.replaceChildren();
 
-    if (reservations.length === 0) {
+    const filteredReservations = getFilteredReservations();
+
+    totalReservations.textContent =
+      `Showing ${filteredReservations.length} of ${reservations.length} Reservations`;
+
+    if (filteredReservations.length === 0) {
       const row = document.createElement("tr");
       const cell = document.createElement("td");
 
       cell.colSpan = 8;
       cell.className = "empty";
-      cell.textContent = "No student reservations found.";
+      cell.textContent = "No reservations match the selected filters.";
 
       row.appendChild(cell);
       table.appendChild(row);
       return;
     }
 
-    reservations.forEach(reservation => {
+    filteredReservations.forEach(reservation => {
       const row = document.createElement("tr");
 
       function addCell(value) {
@@ -702,7 +932,8 @@
       );
 
       addCell(
-        reservation.lab_name + " (" + reservation.room_number + ")"
+        (reservation.lab_name || "Unknown") +
+        " (" + (reservation.room_number || "No room") + ")"
       );
 
       addCell(reservation.reservation_date);
@@ -716,16 +947,20 @@
       const statusCell = document.createElement("td");
       const statusBadge = document.createElement("span");
 
-      statusBadge.className = "status " + reservation.status;
-      statusBadge.textContent = reservation.status;
+      const normalizedStatus =
+        String(reservation.status || "").toLowerCase();
+
+      statusBadge.className = "status " + normalizedStatus;
+      statusBadge.textContent = reservation.status || "Unknown";
 
       statusCell.appendChild(statusBadge);
       row.appendChild(statusCell);
 
       const actionCell = document.createElement("td");
 
-      if (reservation.status === "pending") {
+      if (normalizedStatus === "pending") {
         const approveButton = document.createElement("button");
+
         approveButton.className = "approve-btn";
         approveButton.textContent = "Approve";
 
@@ -734,6 +969,7 @@
         });
 
         const rejectButton = document.createElement("button");
+
         rejectButton.className = "reject-btn";
         rejectButton.textContent = "Reject";
 
@@ -743,6 +979,7 @@
 
         actionCell.appendChild(approveButton);
         actionCell.appendChild(rejectButton);
+
       } else {
         actionCell.textContent = "No action available";
       }
@@ -750,6 +987,12 @@
       row.appendChild(actionCell);
       table.appendChild(row);
     });
+  }
+
+  function renderAll() {
+    renderCalendar();
+    renderSelectedDate();
+    renderReservationsTable();
   }
 
   async function checkAdmin() {
@@ -773,7 +1016,9 @@
       return true;
 
     } catch (error) {
-      message.textContent = "Unable to verify administrator account.";
+      message.textContent =
+        "Unable to verify administrator account.";
+
       message.style.color = "red";
       return false;
     }
@@ -790,18 +1035,18 @@
 
       const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to load reservations.");
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Unable to load reservations."
+        );
       }
 
-      reservations = data.reservations || [];
+      reservations = Array.isArray(data.reservations)
+        ? data.reservations
+        : [];
 
-      totalReservations.textContent =
-        "Total Reservations: " + reservations.length;
-
-      renderCalendar();
-      renderSelectedDate();
-      renderReservationsTable();
+      populateLaboratoryFilter();
+      renderAll();
 
       message.textContent = "Reservations loaded successfully.";
       message.style.color = "green";
@@ -815,10 +1060,107 @@
       const errorMessage = document.createElement("p");
       errorMessage.className = "empty";
       errorMessage.textContent = error.message;
+
       calendarGrid.appendChild(errorMessage);
+
+      table.innerHTML =
+        '<tr><td colspan="8" class="empty">Unable to load reservations.</td></tr>';
     }
   }
 
+  // ADMIN RESCHEDULE
+  async function rescheduleReservation(reservation) {
+    const date = prompt(
+      "New date (YYYY-MM-DD):",
+      reservation.reservation_date
+    );
+
+    if (date === null) return;
+
+    const start = prompt(
+      "New start time (HH:MM):",
+      reservation.start_time
+    );
+
+    if (start === null) return;
+
+    const end = prompt(
+      "New end time (HH:MM):",
+      reservation.end_time
+    );
+
+    if (end === null) return;
+
+    const newDate = date.trim();
+    const newStart = start.trim();
+    const newEnd = end.trim();
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
+      message.textContent = "Invalid date format. Use YYYY-MM-DD.";
+      message.style.color = "red";
+      return;
+    }
+
+    if (!/^\d{2}:\d{2}$/.test(newStart) ||
+        !/^\d{2}:\d{2}$/.test(newEnd)) {
+      message.textContent = "Invalid time format. Use HH:MM.";
+      message.style.color = "red";
+      return;
+    }
+
+    if (newStart >= newEnd) {
+      message.textContent = "End time must be later than start time.";
+      message.style.color = "red";
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `/api/reservations/${reservation.id}/reschedule`,
+        {
+          method: "PATCH",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            reservation_date: newDate,
+            start_time: newStart,
+            end_time: newEnd
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Unable to reschedule reservation."
+        );
+      }
+
+      selectedDate = newDate;
+
+      const movedDate = new Date(newDate + "T00:00:00");
+
+      currentMonth = new Date(
+        movedDate.getFullYear(),
+        movedDate.getMonth(),
+        1
+      );
+
+      message.textContent = data.message;
+      message.style.color = "green";
+
+      await loadReservations();
+
+    } catch (error) {
+      message.textContent = error.message;
+      message.style.color = "red";
+    }
+  }
+
+  // ADMIN APPROVE OR REJECT
   async function updateStatus(id, status) {
     const confirmation = confirm(
       "Are you sure you want to " +
@@ -845,8 +1187,10 @@
 
       const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to update reservation.");
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Unable to update reservation."
+        );
       }
 
       message.textContent = data.message;
@@ -860,31 +1204,111 @@
     }
   }
 
-  document.getElementById("prevMonth").addEventListener("click", () => {
-    currentMonth = new Date(
-      currentMonth.getFullYear(),
-      currentMonth.getMonth() - 1,
-      1
-    );
-    renderCalendar();
-  });
+  // FILTER EVENTS
+  laboratoryFilter.addEventListener("change", renderAll);
+  statusFilter.addEventListener("change", renderAll);
 
-  document.getElementById("nextMonth").addEventListener("click", () => {
-    currentMonth = new Date(
-      currentMonth.getFullYear(),
-      currentMonth.getMonth() + 1,
-      1
-    );
-    renderCalendar();
-  });
+  document.getElementById("clearFilters").addEventListener(
+    "click",
+    () => {
+      laboratoryFilter.value = "all";
+      statusFilter.value = "all";
+      renderAll();
+    }
+  );
 
-  document.getElementById("todayButton").addEventListener("click", () => {
-    const today = new Date();
-    currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-    selectedDate = getLocalDateString(today);
-    renderCalendar();
-    renderSelectedDate();
-  });
+  // CALENDAR VIEW SWITCHER
+  document.getElementById("calendarView").addEventListener(
+    "change",
+    event => {
+      calendarView = event.target.value;
+      renderAll();
+    }
+  );
+
+  // PREVIOUS MONTH / WEEK / DAY
+  document.getElementById("prevMonth").addEventListener(
+    "click",
+    () => {
+      if (calendarView === "month") {
+        currentMonth = new Date(
+          currentMonth.getFullYear(),
+          currentMonth.getMonth() - 1,
+          1
+        );
+
+        selectedDate = getLocalDateString(currentMonth);
+
+      } else {
+        const date = new Date(selectedDate + "T00:00:00");
+
+        date.setDate(
+          date.getDate() - (calendarView === "week" ? 7 : 1)
+        );
+
+        selectedDate = getLocalDateString(date);
+
+        currentMonth = new Date(
+          date.getFullYear(),
+          date.getMonth(),
+          1
+        );
+      }
+
+      renderAll();
+    }
+  );
+
+  // NEXT MONTH / WEEK / DAY
+  document.getElementById("nextMonth").addEventListener(
+    "click",
+    () => {
+      if (calendarView === "month") {
+        currentMonth = new Date(
+          currentMonth.getFullYear(),
+          currentMonth.getMonth() + 1,
+          1
+        );
+
+        selectedDate = getLocalDateString(currentMonth);
+
+      } else {
+        const date = new Date(selectedDate + "T00:00:00");
+
+        date.setDate(
+          date.getDate() + (calendarView === "week" ? 7 : 1)
+        );
+
+        selectedDate = getLocalDateString(date);
+
+        currentMonth = new Date(
+          date.getFullYear(),
+          date.getMonth(),
+          1
+        );
+      }
+
+      renderAll();
+    }
+  );
+
+  // RETURN TO TODAY
+  document.getElementById("todayButton").addEventListener(
+    "click",
+    () => {
+      const today = new Date();
+
+      currentMonth = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        1
+      );
+
+      selectedDate = getLocalDateString(today);
+
+      renderAll();
+    }
+  );
 
   document.getElementById("refreshButton").addEventListener(
     "click",

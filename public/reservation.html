@@ -101,7 +101,8 @@
       gap: 12px;
     }
 
-    .holiday-message {
+    .holiday-message,
+    .availability-message {
       display: none;
       margin-top: 8px;
       padding: 10px 12px;
@@ -110,7 +111,8 @@
       line-height: 1.5;
     }
 
-    .holiday-message.show {
+    .holiday-message.show,
+    .availability-message.show {
       display: block;
     }
 
@@ -120,16 +122,24 @@
       border: 1px solid #fcd34d;
     }
 
-    .holiday-message.info {
+    .holiday-message.info,
+    .availability-message.info {
       color: #1e40af;
       background: #eff6ff;
       border: 1px solid #bfdbfe;
     }
 
-    .holiday-message.error {
+    .holiday-message.error,
+    .availability-message.unavailable {
       color: #991b1b;
       background: #fef2f2;
       border: 1px solid #fecaca;
+    }
+
+    .availability-message.available {
+      color: #166534;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
     }
 
     .submit-btn {
@@ -215,7 +225,7 @@
       <div class="form-grid">
 
         <div class="form-group">
-          <label for="laboratory">Select Laboratory</label>
+          <label for="laboratory">Select Laboratory *</label>
           <select id="laboratory" required>
             <option value="">Choose a laboratory</option>
             <option value="1">Computer Laboratory 1 (CL-01)</option>
@@ -225,7 +235,7 @@
         </div>
 
         <div class="form-group">
-          <label for="reservationDate">Reservation Date</label>
+          <label for="reservationDate">Reservation Date *</label>
           <input type="date" id="reservationDate" required>
 
           <div
@@ -237,7 +247,7 @@
         </div>
 
         <div class="form-group full">
-          <label>Reservation Schedule</label>
+          <label>Reservation Schedule *</label>
 
           <div class="time-row">
             <div>
@@ -248,10 +258,17 @@
               <input type="time" id="endTime" aria-label="End Time" required>
             </div>
           </div>
+
+          <div
+            id="availabilityMessage"
+            class="availability-message"
+            role="status"
+            aria-live="polite"
+          ></div>
         </div>
 
         <div class="form-group full">
-          <label for="purpose">Purpose of Reservation</label>
+          <label for="purpose">Purpose of Reservation *</label>
           <textarea
             id="purpose"
             placeholder="Explain why you need to reserve the laboratory..."
@@ -283,11 +300,17 @@
     const submitButton = document.getElementById("submitButton");
     const dateInput = document.getElementById("reservationDate");
     const holidayMessage = document.getElementById("holidayMessage");
+    const availabilityMessage = document.getElementById("availabilityMessage");
+    const laboratoryInput = document.getElementById("laboratory");
+    const startTimeInput = document.getElementById("startTime");
+    const endTimeInput = document.getElementById("endTime");
+
+    let availabilityRequest = 0;
 
     // CACHE HOLIDAY DATA BY YEAR
     const holidayCache = {};
 
-    // Prevent selecting past dates
+    // PREVENT SELECTING PAST DATES
     const today = new Date();
 
     const localDate = new Date(
@@ -296,7 +319,6 @@
 
     dateInput.min = localDate;
 
-    // DISPLAY HOLIDAY MESSAGE
     function showHolidayMessage(text, type) {
       holidayMessage.textContent = text;
       holidayMessage.className = "holiday-message show " + type;
@@ -352,7 +374,6 @@
       try {
         const holidays = await getHolidays(selectedYear);
 
-        // Ignore outdated results if the user changed the date
         if (dateInput.value !== selectedDate) {
           return;
         }
@@ -365,7 +386,7 @@
           showHolidayMessage(
             "PUBLIC HOLIDAY: " +
             matchedHoliday.name +
-            ". Please verify your reservation schedule before submitting.",
+            ". Reservations are not allowed on this date.",
             "warning"
           );
         } else {
@@ -383,19 +404,114 @@
         }
 
         showHolidayMessage(
-          "Unable to check public holidays right now. You may still submit your reservation.",
+          "Unable to check public holidays right now. The server will verify the date before accepting your reservation.",
           "error"
         );
       }
     }
 
-    // CHECK HOLIDAY WHEN DATE CHANGES
     dateInput.addEventListener(
       "change",
       checkSelectedDateHoliday
     );
 
-    // Check login
+    // DISPLAY SCHEDULE AVAILABILITY RESULT
+    function showAvailabilityMessage(text, type) {
+      availabilityMessage.textContent = text;
+      availabilityMessage.className =
+        "availability-message show " + type;
+    }
+
+    // CHECK LABORATORY SCHEDULE
+    async function checkReservationAvailability() {
+      const laboratory_id = laboratoryInput.value;
+      const reservation_date = dateInput.value;
+      const start_time = startTimeInput.value;
+      const end_time = endTimeInput.value;
+
+      const requestId = ++availabilityRequest;
+
+      if (
+        !laboratory_id ||
+        !reservation_date ||
+        !start_time ||
+        !end_time
+      ) {
+        availabilityMessage.textContent = "";
+        availabilityMessage.className = "availability-message";
+        return;
+      }
+
+      if (start_time >= end_time) {
+        showAvailabilityMessage(
+          "End time must be later than start time.",
+          "unavailable"
+        );
+        return;
+      }
+
+      showAvailabilityMessage(
+        "Checking schedule availability...",
+        "info"
+      );
+
+      try {
+        const params = new URLSearchParams({
+          laboratory_id,
+          reservation_date,
+          start_time,
+          end_time
+        });
+
+        const response = await fetch(
+          `/api/reservations/availability?${params}`,
+          {
+            credentials: "same-origin"
+          }
+        );
+
+        const data = await response.json();
+
+        if (requestId !== availabilityRequest) {
+          return;
+        }
+
+        if (!response.ok || !data.success) {
+          throw new Error(
+            data.message || "Unable to check availability."
+          );
+        }
+
+        showAvailabilityMessage(
+          data.message,
+          data.available ? "available" : "unavailable"
+        );
+
+      } catch (error) {
+        if (requestId !== availabilityRequest) {
+          return;
+        }
+
+        showAvailabilityMessage(
+          error.message || "Unable to check availability. Please try again.",
+          "unavailable"
+        );
+      }
+    }
+
+    [
+      laboratoryInput,
+      dateInput,
+      startTimeInput,
+      endTimeInput
+    ].forEach(input => {
+      input.addEventListener(
+        "change",
+        checkReservationAvailability
+      );
+    });
+
+    // CHECK LOGIN AND STUDENT ROLE
     async function checkLogin() {
       try {
         const response = await fetch("/api/auth/me", {
@@ -409,8 +525,10 @@
 
         const data = await response.json();
 
-        if (data.user.role !== "student") {
-          message.textContent = "Student account access is required.";
+        if (!data.user || data.user.role !== "student") {
+          message.textContent =
+            "Student account access is required.";
+
           message.style.color = "#dc3545";
           return false;
         }
@@ -426,7 +544,7 @@
       }
     }
 
-    // Submit reservation
+    // SUBMIT RESERVATION
     reservationForm.addEventListener("submit", async function(event) {
       event.preventDefault();
 
@@ -436,19 +554,25 @@
         return;
       }
 
-      const laboratory_id =
-        document.getElementById("laboratory").value;
-
+      const laboratory_id = laboratoryInput.value;
       const reservation_date = dateInput.value;
+      const start_time = startTimeInput.value;
+      const end_time = endTimeInput.value;
+      const purpose = document.getElementById("purpose").value.trim();
 
-      const start_time =
-        document.getElementById("startTime").value;
+      if (
+        !laboratory_id ||
+        !reservation_date ||
+        !start_time ||
+        !end_time ||
+        !purpose
+      ) {
+        message.textContent =
+          "Please complete all required fields.";
 
-      const end_time =
-        document.getElementById("endTime").value;
-
-      const purpose =
-        document.getElementById("purpose").value.trim();
+        message.style.color = "#dc3545";
+        return;
+      }
 
       if (start_time >= end_time) {
         message.textContent =
@@ -501,6 +625,9 @@
         holidayMessage.textContent = "";
         holidayMessage.className = "holiday-message";
 
+        availabilityMessage.textContent = "";
+        availabilityMessage.className = "availability-message";
+
       } catch (error) {
         console.error("Reservation error:", error);
 
@@ -515,7 +642,7 @@
       }
     });
 
-    // Verify login when page opens
+    // VERIFY LOGIN WHEN PAGE OPENS
     checkLogin();
   </script>
 

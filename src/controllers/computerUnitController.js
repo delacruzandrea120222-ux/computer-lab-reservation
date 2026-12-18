@@ -3,6 +3,11 @@ import db from "../db/database.js";
 import ExcelJS from "exceljs";
 import { Readable } from "node:stream";
 
+// PAGINATION SETTINGS
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 100;
+
 // CHECK ADMIN ACCESS
 const isAdmin = (req, res) => {
   if (!req.session.user) {
@@ -26,6 +31,7 @@ const isAdmin = (req, res) => {
 
 // GET ALL COMPUTER UNITS
 // Any logged-in user can view computer units.
+// Pagination is optional to preserve existing API compatibility.
 export const getAllComputerUnits = (req, res) => {
   if (!req.session.user) {
     return res.status(401).json({
@@ -35,6 +41,63 @@ export const getAllComputerUnits = (req, res) => {
   }
 
   try {
+    const paginationRequested =
+      req.query.page !== undefined ||
+      req.query.limit !== undefined;
+
+    // LEGACY RESPONSE: RETURN ALL UNITS
+    // This keeps existing frontend requests working.
+    if (!paginationRequested) {
+      const units = db.prepare(`
+        SELECT
+          computer_units.*,
+          laboratories.lab_name,
+          laboratories.room_number
+        FROM computer_units
+        JOIN laboratories
+          ON computer_units.laboratory_id = laboratories.id
+        ORDER BY computer_units.id DESC
+      `).all();
+
+      return res.json({
+        success: true,
+        units
+      });
+    }
+
+    // VALIDATE PAGINATION PARAMETERS
+    const page = req.query.page === undefined
+      ? DEFAULT_PAGE
+      : Number(req.query.page);
+
+    const limit = req.query.limit === undefined
+      ? DEFAULT_LIMIT
+      : Number(req.query.limit);
+
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > MAX_LIMIT
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid pagination parameters. Page must be a positive integer and limit must be between 1 and ${MAX_LIMIT}.`
+      });
+    }
+
+    // GET TOTAL NUMBER OF COMPUTER UNITS
+    const countResult = db.prepare(`
+      SELECT COUNT(*) AS total
+      FROM computer_units
+    `).get();
+
+    const totalItems = countResult.total;
+    const totalPages = Math.ceil(totalItems / limit);
+    const offset = (page - 1) * limit;
+
+    // GET COMPUTER UNITS FOR THE REQUESTED PAGE
     const units = db.prepare(`
       SELECT
         computer_units.*,
@@ -44,16 +107,26 @@ export const getAllComputerUnits = (req, res) => {
       JOIN laboratories
         ON computer_units.laboratory_id = laboratories.id
       ORDER BY computer_units.id DESC
-    `).all();
+      LIMIT ? OFFSET ?
+    `).all(limit, offset);
 
-    res.json({
+    return res.json({
       success: true,
-      units
+      units,
+      pagination: {
+        currentPage: page,
+        itemsPerPage: limit,
+        totalItems,
+        totalPages,
+        hasPreviousPage: page > 1,
+        hasNextPage: page < totalPages
+      }
     });
+
   } catch (error) {
     console.error("Get computer units error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to retrieve computer units."
     });
@@ -76,7 +149,11 @@ export const addComputerUnit = (req, res) => {
       notes
     } = req.body;
 
-    if (!unit_name || !unit_code || !laboratory_id) {
+    if (
+      !unit_name?.trim() ||
+      !unit_code?.trim() ||
+      !laboratory_id
+    ) {
       return res.status(400).json({
         success: false,
         message: "Unit name, unit code, and laboratory are required."
@@ -94,7 +171,12 @@ export const addComputerUnit = (req, res) => {
       });
     }
 
-    const validStatuses = ["available", "in_use", "maintenance"];
+    const validStatuses = [
+      "available",
+      "in_use",
+      "maintenance"
+    ];
+
     const unitStatus = status || "available";
 
     if (!validStatuses.includes(unitStatus)) {
@@ -127,11 +209,12 @@ export const addComputerUnit = (req, res) => {
       notes || ""
     );
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Computer unit added successfully.",
       unitId: result.lastInsertRowid
     });
+
   } catch (error) {
     if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
       return res.status(409).json({
@@ -142,7 +225,7 @@ export const addComputerUnit = (req, res) => {
 
     console.error("Add computer unit error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to add computer unit."
     });
@@ -199,7 +282,9 @@ const readImportFile = async (file) => {
           } else if (value.result !== undefined) {
             value = value.result;
           } else if (Array.isArray(value.richText)) {
-            value = value.richText.map(item => item.text).join("");
+            value = value.richText
+              .map(item => item.text)
+              .join("");
           }
         }
 
@@ -212,15 +297,27 @@ const readImportFile = async (file) => {
 
   const records = [];
 
-  for (let rowNumber = 2; rowNumber <= worksheet.rowCount; rowNumber++) {
+  for (
+    let rowNumber = 2;
+    rowNumber <= worksheet.rowCount;
+    rowNumber++
+  ) {
     const row = worksheet.getRow(rowNumber);
 
     if (!row.hasValues) continue;
 
     records.push({
       rowNumber,
-      unit_code: getValue(row, ["unit code", "computer code", "code"]),
-      unit_name: getValue(row, ["computer name", "unit name", "name"]),
+      unit_code: getValue(row, [
+        "unit code",
+        "computer code",
+        "code"
+      ]),
+      unit_name: getValue(row, [
+        "computer name",
+        "unit name",
+        "name"
+      ]),
       laboratory: getValue(row, [
         "laboratory",
         "lab",
@@ -229,11 +326,25 @@ const readImportFile = async (file) => {
         "laboratory id",
         "lab id"
       ]),
-      processor: getValue(row, ["processor", "cpu"]),
-      ram: getValue(row, ["ram", "memory"]),
-      storage: getValue(row, ["storage", "hard drive"]),
-      status: getValue(row, ["status"]) || "available",
-      notes: getValue(row, ["notes", "remarks"])
+      processor: getValue(row, [
+        "processor",
+        "cpu"
+      ]),
+      ram: getValue(row, [
+        "ram",
+        "memory"
+      ]),
+      storage: getValue(row, [
+        "storage",
+        "hard drive"
+      ]),
+      status: getValue(row, [
+        "status"
+      ]) || "available",
+      notes: getValue(row, [
+        "notes",
+        "remarks"
+      ])
     });
   }
 
@@ -260,11 +371,17 @@ export const importComputerUnits = async (req, res) => {
     `).all();
 
     const findLaboratory = (value) => {
-      const searchValue = String(value).trim().toLowerCase();
+      const searchValue = String(value)
+        .trim()
+        .toLowerCase();
 
       return laboratories.find(lab => {
-        const labName = String(lab.lab_name || "").toLowerCase();
-        const roomNumber = String(lab.room_number || "").toLowerCase();
+        const labName = String(lab.lab_name || "")
+          .toLowerCase();
+
+        const roomNumber = String(lab.room_number || "")
+          .toLowerCase();
+
         const combined = `${labName} (${roomNumber})`;
 
         return (
@@ -326,13 +443,17 @@ export const importComputerUnits = async (req, res) => {
         const normalizedCode = code.toLowerCase();
 
         if (seenCodes.has(normalizedCode)) {
-          rowErrors.push("Duplicate Unit Code in uploaded file.");
+          rowErrors.push(
+            "Duplicate Unit Code in uploaded file."
+          );
         } else {
           seenCodes.add(normalizedCode);
         }
 
         if (checkExistingCode.get(code)) {
-          rowErrors.push("Unit Code already exists in the database.");
+          rowErrors.push(
+            "Unit Code already exists in the database."
+          );
         }
       }
 
@@ -391,7 +512,7 @@ export const importComputerUnits = async (req, res) => {
       importTransaction(validRecords);
     }
 
-    res.json({
+    return res.json({
       success: true,
       message: "Computer unit import completed.",
       importedCount: validRecords.length,
@@ -403,9 +524,10 @@ export const importComputerUnits = async (req, res) => {
   } catch (error) {
     console.error("Computer unit import error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: error.message || "Failed to import computer units."
+      message: error.message ||
+        "Failed to import computer units."
     });
   }
 };
@@ -428,19 +550,41 @@ export const updateComputerUnit = (req, res) => {
       notes
     } = req.body;
 
-    if (!unit_name || !unit_code || !laboratory_id || !status) {
+    if (
+      !unit_name?.trim() ||
+      !unit_code?.trim() ||
+      !laboratory_id ||
+      !status
+    ) {
       return res.status(400).json({
         success: false,
         message: "Unit name, code, laboratory, and status are required."
       });
     }
 
-    const validStatuses = ["available", "in_use", "maintenance"];
+    const validStatuses = [
+      "available",
+      "in_use",
+      "maintenance"
+    ];
 
     if (!validStatuses.includes(status)) {
       return res.status(400).json({
         success: false,
         message: "Invalid computer unit status."
+      });
+    }
+
+    const laboratory = db.prepare(`
+      SELECT id
+      FROM laboratories
+      WHERE id = ?
+    `).get(laboratory_id);
+
+    if (!laboratory) {
+      return res.status(404).json({
+        success: false,
+        message: "Laboratory not found."
       });
     }
 
@@ -475,10 +619,11 @@ export const updateComputerUnit = (req, res) => {
       });
     }
 
-    res.json({
+    return res.json({
       success: true,
       message: "Computer unit updated successfully."
     });
+
   } catch (error) {
     if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
       return res.status(409).json({
@@ -489,7 +634,7 @@ export const updateComputerUnit = (req, res) => {
 
     console.error("Update computer unit error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to update computer unit."
     });
@@ -515,14 +660,15 @@ export const deleteComputerUnit = (req, res) => {
       });
     }
 
-    res.json({
+    return res.json({
       success: true,
       message: "Computer unit deleted successfully."
     });
+
   } catch (error) {
     console.error("Delete computer unit error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to delete computer unit."
     });

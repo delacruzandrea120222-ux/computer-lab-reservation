@@ -4,7 +4,34 @@ import db from "../db/database.js";
 const NAGER_DATE_API = "https://nagerholidays.com/api/v4";
 const NAGER_BACKUP_API = "https://date.nager.at/api/v3";
 
-// FETCH PUBLIC HOLIDAYS USING PRIMARY API AND BACKUP API
+const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+const isValidDate = (date) => {
+  if (typeof date !== "string" || !datePattern.test(date)) {
+    return false;
+  }
+
+  const parsedDate = new Date(`${date}T00:00:00Z`);
+
+  return (
+    !Number.isNaN(parsedDate.getTime()) &&
+    parsedDate.toISOString().slice(0, 10) === date
+  );
+};
+
+const getToday = () => {
+  const now = new Date();
+
+  return (
+    now.getFullYear() +
+    "-" +
+    String(now.getMonth() + 1).padStart(2, "0") +
+    "-" +
+    String(now.getDate()).padStart(2, "0")
+  );
+};
+
 const fetchPublicHolidays = async (year) => {
   const urls = [
     `${NAGER_DATE_API}/Holidays/PH/${year}`,
@@ -38,34 +65,25 @@ const fetchPublicHolidays = async (year) => {
       console.log("Public holidays retrieved successfully:", url);
 
       return holidays;
-
     } catch (error) {
       lastError = error;
 
-      console.error(
-        "Holiday API failed:",
-        url,
-        error.message
-      );
+      console.error("Holiday API failed:", url, error.message);
     }
   }
 
   throw lastError || new Error("All holiday APIs are unavailable.");
 };
 
-// CHECK IF A DATE IS A PHILIPPINE PUBLIC HOLIDAY
 const getPublicHoliday = async (date) => {
   const year = date.slice(0, 4);
   const holidays = await fetchPublicHolidays(year);
 
   return holidays.find((holiday) => {
-    if (holiday.date !== date) {
-      return false;
-    }
+    if (holiday.date !== date) return false;
 
     const holidayTypes = holiday.holidayTypes || holiday.types;
 
-    // Accept only public holidays when the API provides holiday types.
     if (Array.isArray(holidayTypes)) {
       return holidayTypes.includes("Public");
     }
@@ -74,13 +92,13 @@ const getPublicHoliday = async (date) => {
   }) || null;
 };
 
-// CHECK STUDENT ACCESS
 const isStudent = (req, res) => {
   if (!req.session.user) {
     res.status(401).json({
       success: false,
       message: "Please login first."
     });
+
     return false;
   }
 
@@ -89,19 +107,20 @@ const isStudent = (req, res) => {
       success: false,
       message: "Student access required."
     });
+
     return false;
   }
 
   return true;
 };
 
-// CHECK ADMIN ACCESS
 const isAdmin = (req, res) => {
   if (!req.session.user) {
     res.status(401).json({
       success: false,
       message: "Please login first."
     });
+
     return false;
   }
 
@@ -110,13 +129,263 @@ const isAdmin = (req, res) => {
       success: false,
       message: "Administrator access required."
     });
+
     return false;
   }
 
   return true;
 };
 
-// CREATE LAB RESERVATION - STUDENT ONLY
+// STUDENT: CHECK RESERVATION AVAILABILITY
+export const checkReservationAvailability = (req, res) => {
+  try {
+    if (!isStudent(req, res)) return;
+
+    const {
+      laboratory_id,
+      reservation_date,
+      start_time,
+      end_time
+    } = req.query;
+
+    const labId = Number(laboratory_id);
+
+    if (
+      !Number.isInteger(labId) ||
+      labId <= 0 ||
+      !isValidDate(reservation_date) ||
+      !timePattern.test(start_time || "") ||
+      !timePattern.test(end_time || "") ||
+      start_time >= end_time
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a valid laboratory, date, start time, and end time."
+      });
+    }
+
+    const laboratory = db.prepare(`
+      SELECT id, lab_name, status
+      FROM laboratories
+      WHERE id = ?
+    `).get(labId);
+
+    if (!laboratory) {
+      return res.status(404).json({
+        success: false,
+        message: "Laboratory not found."
+      });
+    }
+
+    if (laboratory.status !== "available") {
+      return res.status(200).json({
+        success: true,
+        available: false,
+        message: "This laboratory is currently unavailable."
+      });
+    }
+
+    const conflict = db.prepare(`
+      SELECT id, start_time, end_time
+      FROM reservations
+      WHERE laboratory_id = ?
+        AND reservation_date = ?
+        AND status IN ('pending', 'approved')
+        AND start_time < ?
+        AND end_time > ?
+      LIMIT 1
+    `).get(labId, reservation_date, end_time, start_time);
+
+    if (conflict) {
+      return res.status(200).json({
+        success: true,
+        available: false,
+        message: `This schedule is already occupied (${conflict.start_time}-${conflict.end_time}). Please choose another time.`
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      available: true,
+      message: "This schedule is available. You may continue with your reservation."
+    });
+  } catch (error) {
+    console.error("Reservation availability check error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to check reservation availability."
+    });
+  }
+};
+
+// ADMIN: RESCHEDULE AN EXISTING RESERVATION
+export const rescheduleReservation = async (req, res) => {
+  try {
+    if (!isAdmin(req, res)) return;
+
+    const reservationId = Number(req.params.id);
+
+    const {
+      reservation_date,
+      start_time,
+      end_time
+    } = req.body || {};
+
+    if (
+      !Number.isInteger(reservationId) ||
+      reservationId <= 0 ||
+      !isValidDate(reservation_date) ||
+      !timePattern.test(start_time || "") ||
+      !timePattern.test(end_time || "") ||
+      start_time >= end_time
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid date and time range."
+      });
+    }
+
+    if (reservation_date < getToday()) {
+      return res.status(400).json({
+        success: false,
+        message: "You cannot reschedule a reservation to a past date."
+      });
+    }
+
+    const reservation = db.prepare(`
+      SELECT
+        reservations.id,
+        reservations.user_id,
+        reservations.laboratory_id,
+        reservations.reservation_date,
+        reservations.start_time,
+        reservations.end_time,
+        reservations.status,
+        laboratories.lab_name
+      FROM reservations
+      INNER JOIN laboratories
+        ON reservations.laboratory_id = laboratories.id
+      WHERE reservations.id = ?
+    `).get(reservationId);
+
+    if (!reservation) {
+      return res.status(404).json({
+        success: false,
+        message: "Reservation not found."
+      });
+    }
+
+    if (!["pending", "approved"].includes(reservation.status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Only pending or approved reservations can be rescheduled."
+      });
+    }
+
+    let holiday;
+
+    try {
+      holiday = await getPublicHoliday(reservation_date);
+    } catch (error) {
+      console.error("Reschedule holiday verification error:", error);
+
+      return res.status(502).json({
+        success: false,
+        message: "Unable to verify public holidays. Please try again later."
+      });
+    }
+
+    if (holiday) {
+      return res.status(400).json({
+        success: false,
+        message: `${holiday.localName || holiday.name || "Public holiday"}: reservations cannot be scheduled on this date.`
+      });
+    }
+
+    const conflict = db.prepare(`
+      SELECT id
+      FROM reservations
+      WHERE laboratory_id = ?
+        AND reservation_date = ?
+        AND id != ?
+        AND status IN ('pending', 'approved')
+        AND start_time < ?
+        AND end_time > ?
+      LIMIT 1
+    `).get(
+      reservation.laboratory_id,
+      reservation_date,
+      reservationId,
+      end_time,
+      start_time
+    );
+
+    if (conflict) {
+      return res.status(409).json({
+        success: false,
+        message: "The selected schedule conflicts with another reservation."
+      });
+    }
+
+    const updateAndNotify = db.transaction(() => {
+      db.prepare(`
+        UPDATE reservations
+        SET reservation_date = ?,
+            start_time = ?,
+            end_time = ?
+        WHERE id = ?
+      `).run(
+        reservation_date,
+        start_time,
+        end_time,
+        reservationId
+      );
+
+      const notificationMessage =
+        `Your reservation for ${reservation.lab_name} has been rescheduled. ` +
+        `New schedule: ${reservation_date}, ${start_time} - ${end_time}.`;
+
+      db.prepare(`
+        INSERT INTO notifications (
+          user_id,
+          title,
+          message,
+          type,
+          related_id,
+          link
+        )
+        VALUES (?, ?, ?, 'reservation', ?, ?)
+      `).run(
+        reservation.user_id,
+        "Reservation Rescheduled",
+        notificationMessage,
+        reservationId,
+        "/my-reservations.html"
+      );
+    });
+
+    updateAndNotify();
+
+    return res.status(200).json({
+      success: true,
+      message: "Reservation rescheduled successfully. The student has been notified.",
+      reservation_id: reservationId,
+      reservation_date,
+      start_time,
+      end_time
+    });
+  } catch (error) {
+    console.error("Reschedule reservation error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to reschedule reservation."
+    });
+  }
+};
+
+// STUDENT: CREATE LAB RESERVATION
 export const createReservation = async (req, res) => {
   try {
     if (!isStudent(req, res)) return;
@@ -152,60 +421,19 @@ export const createReservation = async (req, res) => {
       });
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(reservation_date)) {
+    if (!isValidDate(reservation_date)) {
       return res.status(400).json({
         success: false,
         message: "Invalid reservation date."
       });
     }
 
-    const parsedDate = new Date(reservation_date + "T00:00:00Z");
-
-    if (
-      Number.isNaN(parsedDate.getTime()) ||
-      parsedDate.toISOString().slice(0, 10) !== reservation_date
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid reservation date."
-      });
-    }
-
-    const now = new Date();
-    const today =
-      now.getFullYear() + "-" +
-      String(now.getMonth() + 1).padStart(2, "0") + "-" +
-      String(now.getDate()).padStart(2, "0");
-
-    if (reservation_date < today) {
+    if (reservation_date < getToday()) {
       return res.status(400).json({
         success: false,
         message: "You cannot reserve a past date."
       });
     }
-
-    // CHECK PUBLIC HOLIDAY BEFORE CREATING THE RESERVATION
-    let holiday;
-
-    try {
-      holiday = await getPublicHoliday(reservation_date);
-    } catch (error) {
-      console.error("Holiday verification error:", error);
-
-      return res.status(502).json({
-        success: false,
-        message: "Unable to verify public holidays. Please try again later."
-      });
-    }
-
-    if (holiday) {
-      return res.status(400).json({
-        success: false,
-        message: `Reservations are not allowed on public holidays. ${holiday.name} (${reservation_date}).`
-      });
-    }
-
-    const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
 
     if (
       !timePattern.test(start_time) ||
@@ -244,6 +472,26 @@ export const createReservation = async (req, res) => {
       });
     }
 
+    let holiday;
+
+    try {
+      holiday = await getPublicHoliday(reservation_date);
+    } catch (error) {
+      console.error("Holiday verification error:", error);
+
+      return res.status(502).json({
+        success: false,
+        message: "Unable to verify public holidays. Please try again later."
+      });
+    }
+
+    if (holiday) {
+      return res.status(400).json({
+        success: false,
+        message: `Reservations are not allowed on public holidays. ${holiday.name} (${reservation_date}).`
+      });
+    }
+
     const existingReservation = db.prepare(`
       SELECT id
       FROM reservations
@@ -252,12 +500,8 @@ export const createReservation = async (req, res) => {
         AND status IN ('pending', 'approved')
         AND start_time < ?
         AND end_time > ?
-    `).get(
-      labId,
-      reservation_date,
-      end_time,
-      start_time
-    );
+      LIMIT 1
+    `).get(labId, reservation_date, end_time, start_time);
 
     if (existingReservation) {
       return res.status(409).json({
@@ -300,7 +544,6 @@ export const createReservation = async (req, res) => {
         status: "pending"
       }
     });
-
   } catch (error) {
     console.error("Reservation error:", error);
 
@@ -311,7 +554,7 @@ export const createReservation = async (req, res) => {
   }
 };
 
-// GET RESERVATIONS OF THE LOGGED-IN STUDENT - STUDENT ONLY
+// STUDENT: GET OWN RESERVATIONS
 export const getMyReservations = (req, res) => {
   try {
     if (!isStudent(req, res)) return;
@@ -338,7 +581,6 @@ export const getMyReservations = (req, res) => {
       success: true,
       reservations
     });
-
   } catch (error) {
     console.error("Get my reservations error:", error);
 
@@ -349,7 +591,7 @@ export const getMyReservations = (req, res) => {
   }
 };
 
-// ADMIN: GET ALL STUDENT RESERVATIONS
+// ADMIN: GET ALL RESERVATIONS
 export const getAllReservations = (req, res) => {
   try {
     if (!isAdmin(req, res)) return;
@@ -379,7 +621,6 @@ export const getAllReservations = (req, res) => {
       success: true,
       reservations
     });
-
   } catch (error) {
     console.error("Get all reservations error:", error);
 
@@ -390,13 +631,13 @@ export const getAllReservations = (req, res) => {
   }
 };
 
-// ADMIN: APPROVE OR REJECT A RESERVATION
+// ADMIN: APPROVE OR REJECT RESERVATION
 export const updateReservationStatus = async (req, res) => {
   try {
     if (!isAdmin(req, res)) return;
 
     const reservationId = Number(req.params.id);
-    const { status } = req.body;
+    const { status } = req.body || {};
 
     if (!Number.isInteger(reservationId) || reservationId <= 0) {
       return res.status(400).json({
@@ -472,6 +713,7 @@ export const updateReservationStatus = async (req, res) => {
           AND status = 'approved'
           AND start_time < ?
           AND end_time > ?
+        LIMIT 1
       `).get(
         reservation.laboratory_id,
         reservation.reservation_date,
@@ -499,7 +741,7 @@ export const updateReservationStatus = async (req, res) => {
         ? "Reservation Approved"
         : "Reservation Rejected";
 
-      const message = status === "approved"
+      const notificationMessage = status === "approved"
         ? `Your reservation for ${reservation.lab_name} on ${reservation.reservation_date} has been approved.`
         : `Your reservation for ${reservation.lab_name} on ${reservation.reservation_date} has been rejected.`;
 
@@ -516,7 +758,7 @@ export const updateReservationStatus = async (req, res) => {
       `).run(
         reservation.user_id,
         title,
-        message,
+        notificationMessage,
         reservationId,
         "/my-reservations.html"
       );
@@ -530,7 +772,6 @@ export const updateReservationStatus = async (req, res) => {
       reservation_id: reservationId,
       status
     });
-
   } catch (error) {
     console.error("Update reservation status error:", error);
 

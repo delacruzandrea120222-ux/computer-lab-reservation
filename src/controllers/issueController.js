@@ -1,5 +1,66 @@
-
 import db from "../db/database.js";
+
+// AUTOMATIC ISSUE PRIORITY DETECTION
+// Server ang magtatakda ng priority; hindi ito manggagaling sa student input.
+const detectIssuePriority = (title, description) => {
+  const text = `${title} ${description}`.toLowerCase();
+
+  const criticalKeywords = [
+    "smoke",
+    "burning",
+    "sparks",
+    "electric shock",
+    "exposed wire",
+    "fire",
+    "overheating",
+    "explosion",
+    "electrical short"
+  ];
+
+  const highKeywords = [
+    "will not turn on",
+    "won't turn on",
+    "does not turn on",
+    "not turning on",
+    "not working",
+    "cannot boot",
+    "can't boot",
+    "blue screen",
+    "hard drive failure",
+    "no power",
+    "broken monitor",
+    "defective keyboard",
+    "defective mouse",
+    "system crash",
+    "no internet"
+  ];
+
+  const lowKeywords = [
+    "scratched",
+    "cosmetic",
+    "minor",
+    "loose label",
+    "dirty",
+    "faded",
+    "sticker",
+    "appearance",
+    "small crack"
+  ];
+
+  if (criticalKeywords.some(keyword => text.includes(keyword))) {
+    return "critical";
+  }
+
+  if (highKeywords.some(keyword => text.includes(keyword))) {
+    return "high";
+  }
+
+  if (lowKeywords.some(keyword => text.includes(keyword))) {
+    return "low";
+  }
+
+  return "medium";
+};
 
 // CHECK STUDENT ACCESS
 const isStudent = (req, res) => {
@@ -52,8 +113,7 @@ export const createIssue = (req, res) => {
       laboratory_id,
       computer_unit_id,
       issue_title,
-      description,
-      priority_level
+      description
     } = req.body;
 
     if (
@@ -80,14 +140,12 @@ export const createIssue = (req, res) => {
       });
     }
 
-    const priority = priority_level || "medium";
-
-    if (!["low", "medium", "high", "critical"].includes(priority)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid priority level."
-      });
-    }
+    // Automatically determine priority.
+    // Any priority value sent by the browser is ignored.
+    const priority = detectIssuePriority(
+      issue_title.trim(),
+      description.trim()
+    );
 
     const laboratory = db.prepare(`
       SELECT id, lab_name, room_number, status
