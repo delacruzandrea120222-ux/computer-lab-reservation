@@ -1,0 +1,1257 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratory Monitoring | Computer Lab System</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+:root {
+  --navy: #142f50;
+  --blue: #2867a8;
+  --bg: #f1f5fb;
+  --text: #263b53;
+  --muted: #718096;
+  --border: #e2e8f0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 260px;
+  height: 100vh;
+  background: var(--navy);
+  color: white;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  z-index: 5;
+}
+
+.brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 10px 28px;
+  border-bottom: 1px solid #ffffff24;
+}
+
+.brand-icon {
+  width: 43px;
+  height: 43px;
+  background: var(--blue);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+
+.brand h3 {
+  font-size: 16px;
+}
+
+.brand p {
+  font-size: 11px;
+  color: #cbd5e1;
+  margin-top: 3px;
+}
+
+.nav-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a9c1;
+  margin: 28px 12px 12px;
+  letter-spacing: 1px;
+}
+
+.nav-link {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 13px;
+  border-radius: 8px;
+  color: #dce8f5;
+  text-decoration: none;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  background: var(--blue);
+  color: white;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  border-top: 1px solid #ffffff24;
+  padding-top: 20px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px 18px;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e0edff;
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.profile-info strong {
+  display: block;
+  font-size: 12px;
+}
+
+.profile-info span {
+  font-size: 11px;
+  color: #b9c9dc;
+}
+
+.logout {
+  width: 100%;
+  padding: 12px;
+  background: #34344f;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  text-align: left;
+  cursor: pointer;
+}
+
+.main {
+  margin-left: 260px;
+  min-height: 100vh;
+}
+
+.topbar {
+  min-height: 76px;
+  background: white;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 34px;
+}
+
+.topbar h2 {
+  color: var(--navy);
+  font-size: 19px;
+}
+
+.topbar span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.content {
+  padding: 26px 34px;
+  max-width: 1500px;
+  margin: auto;
+}
+
+.welcome {
+  background: linear-gradient(110deg, #163b63, #2b6eae);
+  color: white;
+  padding: 28px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+}
+
+.welcome h1 {
+  font-size: 25px;
+  margin-bottom: 8px;
+}
+
+.welcome p {
+  font-size: 13px;
+  color: #e1ecf8;
+}
+
+/* TOP QUICK NAVIGATION */
+
+.quick-nav-container {
+  margin-bottom: 25px;
+}
+
+.quick-nav-label {
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 11px;
+}
+
+.quick-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.quick-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 58px;
+  background: white;
+  border: 1px solid var(--border);
+  padding: 13px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  transition: .15s;
+}
+
+.quick-nav a:hover {
+  border-color: var(--blue);
+  background: #edf5ff;
+  transform: translateY(-2px);
+}
+
+.quick-nav a.active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+
+.quick-icon {
+  font-size: 19px;
+}
+
+/* OVERVIEW */
+
+.section-heading {
+  margin: 8px 0 15px;
+}
+
+.section-heading h3 {
+  color: var(--navy);
+  font-size: 17px;
+  margin-bottom: 5px;
+}
+
+.section-heading p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stat-card,
+.panel {
+  background: white;
+  border: 1px solid #e7edf5;
+  border-radius: 12px;
+  padding: 19px;
+  box-shadow: 0 3px 9px #162d4a09;
+}
+
+.stat-card p {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.stat-card h2 {
+  color: var(--navy);
+  font-size: 26px;
+}
+
+/* TABLES */
+
+.panel {
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+
+th,
+td {
+  padding: 13px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+th {
+  background: #f4f7fb;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+td {
+  color: #526277;
+}
+
+.status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: capitalize;
+  background: #eaf2fc;
+  color: #2867a8;
+}
+
+.status.approved,
+.status.available,
+.status.resolved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status.pending,
+.status.reported,
+.status.maintenance {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status.rejected,
+.status.in_use {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.empty {
+  padding: 25px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* PAGINATION */
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 4px 2px;
+}
+
+.pagination button {
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--navy);
+  padding: 9px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pagination button:hover:not(:disabled) {
+  background: #edf5ff;
+  border-color: var(--blue);
+}
+
+.pagination button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.pagination span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.error {
+  background: #fef2f2;
+  color: #b91c1c;
+  padding: 16px;
+  border-radius: 9px;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media(max-width: 1100px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .quick-nav {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media(max-width: 750px) {
+  .sidebar {
+    position: relative;
+    width: 100%;
+    height: auto;
+  }
+
+  .main {
+    margin-left: 0;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .content {
+    padding: 18px;
+  }
+
+  .topbar {
+    padding: 18px;
+  }
+}
+
+@media(max-width: 450px) {
+  .stats-grid,
+  .quick-nav {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+
+  <div class="brand">
+    <div class="brand-icon">💻</div>
+    <div>
+      <h3>Computer Lab</h3>
+      <p>Reservation System</p>
+    </div>
+  </div>
+
+  <div class="nav-title">MAIN MENU</div>
+
+  <a href="staff-dashboard.html" class="nav-link">▦ Dashboard</a>
+
+  <div class="nav-title">LABORATORIES</div>
+
+  <a href="staff-lab-monitoring.html?lab=1" id="labLink1" class="nav-link">🏫 Laboratory 1</a>
+  <a href="staff-lab-monitoring.html?lab=2" id="labLink2" class="nav-link">🏫 Laboratory 2</a>
+  <a href="staff-lab-monitoring.html?lab=3" id="labLink3" class="nav-link">🏫 Laboratory 3</a>
+
+  <div class="sidebar-bottom">
+
+    <div class="profile">
+      <div class="avatar" id="staffAvatar">S</div>
+
+      <div class="profile-info">
+        <strong id="staffName">Laboratory Staff</strong>
+        <span>Laboratory Staff</span>
+      </div>
+    </div>
+
+    <button class="logout" id="logoutBtn">↪ Logout</button>
+
+  </div>
+</aside>
+
+<main class="main">
+
+  <header class="topbar">
+    <h2 id="pageTitle">Laboratory Monitoring</h2>
+    <span>Staff Portal</span>
+  </header>
+
+  <section class="content">
+
+    <div class="welcome">
+      <h1 id="labName">Loading Laboratory...</h1>
+      <p id="labInformation">Laboratory information and monitoring overview</p>
+    </div>
+
+    <div id="errorMessage"></div>
+
+    <!-- QUICK NAVIGATION - ALWAYS AT THE TOP -->
+
+    <div class="quick-nav-container">
+
+      <div class="quick-nav-label">QUICK NAVIGATION</div>
+
+      <nav class="quick-nav">
+
+        <a id="overviewLink" href="#">
+          <span class="quick-icon">📊</span>
+          <span>Overview</span>
+        </a>
+
+        <a id="reservationLink" href="#">
+          <span class="quick-icon">📅</span>
+          <span>Reservation Monitoring</span>
+        </a>
+
+        <a id="issueLink" href="#">
+          <span class="quick-icon">🛠️</span>
+          <span>Issue Reports</span>
+        </a>
+
+        <a id="computerLink" href="#">
+          <span class="quick-icon">💻</span>
+          <span>Computer Unit Monitoring</span>
+        </a>
+
+      </nav>
+    </div>
+
+    <!-- OVERVIEW VIEW -->
+
+    <section id="overviewPage">
+
+      <div class="section-heading">
+        <h3>Laboratory Overview</h3>
+        <p>Current reservation, issue, and computer unit summary</p>
+      </div>
+
+      <div class="stats-grid">
+
+        <div class="stat-card">
+          <p>Total Reservations</p>
+          <h2 id="totalReservations">0</h2>
+        </div>
+
+        <div class="stat-card">
+          <p>Pending Reservations</p>
+          <h2 id="pendingReservations">0</h2>
+        </div>
+
+        <div class="stat-card">
+          <p>Approved Reservations</p>
+          <h2 id="approvedReservations">0</h2>
+        </div>
+
+        <div class="stat-card">
+          <p>Total Issue Reports</p>
+          <h2 id="totalIssues">0</h2>
+        </div>
+
+        <div class="stat-card">
+          <p>Reported Issues</p>
+          <h2 id="reportedIssues">0</h2>
+        </div>
+
+        <div class="stat-card">
+          <p>Issues In Progress</p>
+          <h2 id="inProgressIssues">0</h2>
+        </div>
+
+        <div class="stat-card">
+          <p>Resolved Issues</p>
+          <h2 id="resolvedIssues">0</h2>
+        </div>
+
+        <div class="stat-card">
+          <p>Total Computer Units</p>
+          <h2 id="totalComputerUnits">0</h2>
+        </div>
+
+        <div class="stat-card">
+          <p>Available Computers</p>
+          <h2 id="availableUnits">0</h2>
+        </div>
+
+        <div class="stat-card">
+          <p>Computers In Use</p>
+          <h2 id="inUseUnits">0</h2>
+        </div>
+
+        <div class="stat-card">
+          <p>Under Maintenance</p>
+          <h2 id="maintenanceUnits">0</h2>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- INDIVIDUAL MONITORING VIEW -->
+
+    <section id="sectionPage" class="hidden">
+
+      <div class="section-heading">
+        <h3 id="sectionTitle">Monitoring</h3>
+        <p id="sectionDescription">Laboratory records</p>
+      </div>
+
+      <div class="panel">
+
+        <table>
+
+          <thead id="sectionTableHead"></thead>
+
+          <tbody id="sectionTableBody">
+            <tr>
+              <td class="empty">Loading records...</td>
+            </tr>
+          </tbody>
+
+        </table>
+
+        <div class="pagination" id="sectionPagination"></div>
+
+      </div>
+    </section>
+
+  </section>
+</main>
+
+<script>
+"use strict";
+
+const params = new URLSearchParams(window.location.search);
+
+const LABORATORY_ID = Number(params.get("lab")) || 1;
+const VIEW = params.get("view") || "overview";
+const PAGE_SIZE = 10;
+
+const validViews = [
+  "overview",
+  "reservations",
+  "issues",
+  "computers"
+];
+
+const records = {
+  reservations: [],
+  issues: [],
+  computers: []
+};
+
+let currentPage = 1;
+
+const sectionSettings = {
+
+  reservations: {
+    title: "Reservation Monitoring",
+    description: "Reservations submitted for this laboratory.",
+    columns: [
+      "Student",
+      "Date",
+      "Start Time",
+      "End Time",
+      "Purpose",
+      "Status"
+    ]
+  },
+
+  issues: {
+    title: "Issue Reports",
+    description: "Technical issues reported in this laboratory.",
+    columns: [
+      "Student",
+      "Issue",
+      "Computer Unit",
+      "Priority",
+      "Date Reported",
+      "Status"
+    ]
+  },
+
+  computers: {
+    title: "Computer Unit Monitoring",
+    description: "Registered computer units and their current status.",
+    columns: [
+      "Unit Code",
+      "Computer Name",
+      "Processor",
+      "RAM",
+      "Storage",
+      "Status"
+    ]
+  }
+};
+
+function setText(id, value) {
+  const element = document.getElementById(id);
+
+  if (element) {
+    element.textContent = value ?? 0;
+  }
+}
+
+function showError(message) {
+  const box = document.createElement("div");
+
+  box.className = "error";
+  box.textContent = message;
+
+  document.getElementById("errorMessage").replaceChildren(box);
+}
+
+function setActiveLaboratory() {
+  const link = document.getElementById("labLink" + LABORATORY_ID);
+
+  if (link) {
+    link.classList.add("active");
+  }
+}
+
+function setupQuickNavigation() {
+
+  const links = {
+    overview: document.getElementById("overviewLink"),
+    reservations: document.getElementById("reservationLink"),
+    issues: document.getElementById("issueLink"),
+    computers: document.getElementById("computerLink")
+  };
+
+  Object.entries(links).forEach(([view, link]) => {
+
+    link.href = view === "overview"
+      ? `staff-lab-monitoring.html?lab=${LABORATORY_ID}`
+      : `staff-lab-monitoring.html?lab=${LABORATORY_ID}&view=${view}`;
+
+    if (view === VIEW) {
+      link.classList.add("active");
+    }
+
+  });
+}
+
+function setupPageView() {
+
+  const overview = document.getElementById("overviewPage");
+  const section = document.getElementById("sectionPage");
+
+  setupQuickNavigation();
+
+  if (VIEW === "overview") {
+
+    overview.classList.remove("hidden");
+    section.classList.add("hidden");
+
+    document.getElementById("pageTitle").textContent =
+      `Laboratory ${LABORATORY_ID} Overview`;
+
+    return;
+  }
+
+  overview.classList.add("hidden");
+  section.classList.remove("hidden");
+
+  const config = sectionSettings[VIEW];
+
+  document.getElementById("pageTitle").textContent = config.title;
+  document.getElementById("sectionTitle").textContent = config.title;
+  document.getElementById("sectionDescription").textContent =
+    config.description;
+
+  const head = document.getElementById("sectionTableHead");
+  const row = document.createElement("tr");
+
+  config.columns.forEach(column => {
+
+    const th = document.createElement("th");
+
+    th.textContent = column;
+    row.appendChild(th);
+
+  });
+
+  head.replaceChildren(row);
+}
+
+async function checkStaffAccess() {
+
+  try {
+
+    const response = await fetch("/api/auth/me");
+    const data = await response.json();
+
+    if (!response.ok || !data.user) {
+      window.location.replace("/login.html");
+      return false;
+    }
+
+    if (data.user.role !== "staff") {
+
+      window.location.replace(
+        data.user.role === "admin"
+          ? "/admin-dashboard.html"
+          : "/dashboard.html"
+      );
+
+      return false;
+    }
+
+    const name = data.user.name || "Laboratory Staff";
+
+    setText("staffName", name);
+    setText("staffAvatar", name.charAt(0).toUpperCase());
+
+    return true;
+
+  } catch (error) {
+
+    window.location.replace("/login.html");
+    return false;
+
+  }
+}
+
+function renderStatus(value) {
+
+  const td = document.createElement("td");
+  const badge = document.createElement("span");
+
+  const status = String(value || "unknown").toLowerCase();
+
+  badge.className =
+    "status " + status.replace(/[^a-z0-9_-]/g, "");
+
+  badge.textContent = status.replaceAll("_", " ");
+
+  td.appendChild(badge);
+
+  return td;
+}
+
+function renderCell(value) {
+
+  const td = document.createElement("td");
+
+  td.textContent =
+    value === null || value === undefined || value === ""
+      ? "-"
+      : value;
+
+  return td;
+}
+
+function getRowValues(item) {
+
+  if (VIEW === "reservations") {
+
+    return [
+      item.student_name,
+      item.reservation_date,
+      item.start_time,
+      item.end_time,
+      item.purpose,
+      { status: item.status }
+    ];
+
+  }
+
+  if (VIEW === "issues") {
+
+    return [
+      item.student_name,
+      item.issue_title,
+      item.unit_code || "Not specified",
+      item.priority_level || "Medium",
+      item.reported_at,
+      { status: item.status }
+    ];
+
+  }
+
+  return [
+    item.unit_code,
+    item.unit_name,
+    item.processor,
+    item.ram,
+    item.storage,
+    { status: item.status }
+  ];
+}
+
+function renderPagination(totalPages, totalRecords, start, count) {
+
+  const container = document.getElementById("sectionPagination");
+
+  container.replaceChildren();
+
+  const previous = document.createElement("button");
+
+  previous.type = "button";
+  previous.textContent = "Previous";
+  previous.disabled = currentPage <= 1;
+
+  previous.addEventListener("click", () => {
+
+    if (currentPage > 1) {
+      currentPage--;
+      renderSectionTable();
+    }
+
+  });
+
+  const info = document.createElement("span");
+
+  info.textContent = totalRecords === 0
+    ? "Showing 0 of 0 records"
+    : `Showing ${start + 1}-${start + count} of ${totalRecords} records`;
+
+  const pageInfo = document.createElement("span");
+
+  pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+
+  const next = document.createElement("button");
+
+  next.type = "button";
+  next.textContent = "Next";
+  next.disabled = currentPage >= totalPages;
+
+  next.addEventListener("click", () => {
+
+    if (currentPage < totalPages) {
+      currentPage++;
+      renderSectionTable();
+    }
+
+  });
+
+  container.append(previous, info, pageInfo, next);
+}
+
+function renderSectionTable() {
+
+  const data = records[VIEW] || [];
+
+  const tbody = document.getElementById("sectionTableBody");
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(data.length / PAGE_SIZE)
+  );
+
+  if (currentPage > totalPages) {
+    currentPage = totalPages;
+  }
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+
+  const pageItems = data.slice(
+    start,
+    start + PAGE_SIZE
+  );
+
+  if (data.length === 0) {
+
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+
+    td.colSpan = 6;
+    td.className = "empty";
+    td.textContent = "No records found for this laboratory.";
+
+    tr.appendChild(td);
+    tbody.replaceChildren(tr);
+
+  } else {
+
+    const fragment = document.createDocumentFragment();
+
+    pageItems.forEach(item => {
+
+      const tr = document.createElement("tr");
+
+      getRowValues(item).forEach(value => {
+
+        if (
+          value &&
+          typeof value === "object" &&
+          "status" in value
+        ) {
+
+          tr.appendChild(renderStatus(value.status));
+
+        } else {
+
+          tr.appendChild(renderCell(value));
+
+        }
+
+      });
+
+      fragment.appendChild(tr);
+
+    });
+
+    tbody.replaceChildren(fragment);
+  }
+
+  renderPagination(
+    totalPages,
+    data.length,
+    start,
+    pageItems.length
+  );
+}
+
+function updateOverview(summary, laboratory, data) {
+
+  setText(
+    "labName",
+    laboratory.lab_name || `Laboratory ${LABORATORY_ID}`
+  );
+
+  setText(
+    "labInformation",
+    `Room: ${laboratory.room_number ?? "-"} | Capacity: ${laboratory.capacity ?? "-"} | Status: ${laboratory.status ?? "-"}`
+  );
+
+  setText(
+    "totalReservations",
+    summary.totalReservations ??
+    summary.total_reservations ??
+    data.reservations.length
+  );
+
+  setText(
+    "pendingReservations",
+    summary.pendingReservations ??
+    summary.pending_reservations ??
+    0
+  );
+
+  setText(
+    "approvedReservations",
+    summary.approvedReservations ??
+    summary.approved_reservations ??
+    0
+  );
+
+  setText(
+    "totalIssues",
+    summary.totalIssues ??
+    summary.total_issues ??
+    data.issues.length
+  );
+
+  setText(
+    "reportedIssues",
+    summary.reportedIssues ??
+    summary.reported_issues ??
+    0
+  );
+
+  setText(
+    "inProgressIssues",
+    summary.inProgressIssues ??
+    summary.in_progress_issues ??
+    0
+  );
+
+  setText(
+    "resolvedIssues",
+    summary.resolvedIssues ??
+    summary.resolved_issues ??
+    0
+  );
+
+  setText(
+    "totalComputerUnits",
+    summary.totalComputerUnits ??
+    summary.total_computer_units ??
+    data.computers.length
+  );
+
+  const available = data.computers.filter(
+    item => String(item.status).toLowerCase() === "available"
+  ).length;
+
+  const inUse = data.computers.filter(
+    item => ["in_use", "in use"].includes(
+      String(item.status).toLowerCase()
+    )
+  ).length;
+
+  const maintenance = data.computers.filter(
+    item => String(item.status).toLowerCase() === "maintenance"
+  ).length;
+
+  setText(
+    "availableUnits",
+    summary.availableUnits ??
+    summary.available_units ??
+    available
+  );
+
+  setText(
+    "inUseUnits",
+    summary.inUseUnits ??
+    summary.in_use_units ??
+    inUse
+  );
+
+  setText(
+    "maintenanceUnits",
+    summary.maintenanceUnits ??
+    summary.maintenance_units ??
+    maintenance
+  );
+}
+
+async function loadLaboratory() {
+
+  try {
+
+    const response = await fetch(
+      "/api/staff/laboratories/" + LABORATORY_ID
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.message || "Failed to load laboratory information."
+      );
+    }
+
+    const laboratory = data.laboratory || {};
+    const summary = data.summary || {};
+
+    records.reservations = Array.isArray(data.reservations)
+      ? data.reservations
+      : [];
+
+    records.issues = Array.isArray(data.issues)
+      ? data.issues
+      : [];
+
+    records.computers = Array.isArray(data.computerUnits)
+      ? data.computerUnits
+      : [];
+
+    setText(
+      "labName",
+      laboratory.lab_name || `Laboratory ${LABORATORY_ID}`
+    );
+
+    setText(
+      "labInformation",
+      `Room: ${laboratory.room_number ?? "-"} | Capacity: ${laboratory.capacity ?? "-"} | Status: ${laboratory.status ?? "-"}`
+    );
+
+    if (VIEW === "overview") {
+
+      updateOverview(summary, laboratory, records);
+
+    } else {
+
+      currentPage = 1;
+      renderSectionTable();
+
+    }
+
+  } catch (error) {
+
+    console.error("Laboratory loading error:", error);
+
+    showError(
+      error.message || "Unable to load laboratory records."
+    );
+
+    if (VIEW !== "overview") {
+
+      const tbody = document.getElementById("sectionTableBody");
+
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+
+      td.colSpan = 6;
+      td.className = "empty";
+      td.textContent = "Unable to load records.";
+
+      tr.appendChild(td);
+      tbody.replaceChildren(tr);
+
+    }
+
+  }
+}
+
+document.getElementById("logoutBtn").addEventListener(
+  "click",
+  async () => {
+
+    try {
+
+      const response = await fetch(
+        "/api/auth/logout",
+        { method: "POST" }
+      );
+
+      if (!response.ok) {
+        throw new Error("Logout failed.");
+      }
+
+      window.location.replace("/login.html");
+
+    } catch (error) {
+
+      alert("Unable to logout. Please try again.");
+
+    }
+
+  }
+);
+
+async function initializePage() {
+
+  if (
+    ![1, 2, 3].includes(LABORATORY_ID) ||
+    !validViews.includes(VIEW)
+  ) {
+
+    window.location.replace("/staff-dashboard.html");
+    return;
+
+  }
+
+  setActiveLaboratory();
+  setupPageView();
+
+  const allowed = await checkStaffAccess();
+
+  if (allowed) {
+    await loadLaboratory();
+  }
+
+}
+
+initializePage();
+</script>
+
+</body>
+</html>
+```
